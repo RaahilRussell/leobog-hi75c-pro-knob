@@ -1,6 +1,6 @@
 """Local Windows setup. Never bundle a firmware image."""
 from datetime import datetime
-from hashlib import md5, sha256
+from hashlib import sha256
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,7 +13,8 @@ from patch import STOCK, PATCHED, candidate
 EXE = Path(__file__).resolve().with_name('sinowisp.exe')
 if not EXE.is_file() and shutil.which('sinowisp.exe'):
     EXE = Path(shutil.which('sinowisp.exe')).resolve()
-BOOT = '3e0ebd0c440af5236d7ff8872343f85d'
+BOOT = '0f8dc851d7a6eaedfba8aae7bda1ae2739f6d55fbe85f78f4c2261875f2edc6f'
+DATA = '341fee0d03cd4aab31394d3f112887ebd84f3c350713f1a0302f4238b6815405'
 ROOT = Path.home() / 'Hi75C-backups'
 
 def check(ok, reason):
@@ -21,20 +22,31 @@ def check(ok, reason):
         raise RuntimeError(reason)
 
 def identify(full):
-    check(len(full)==65536 and md5(full[61440:]).hexdigest()==BOOT,
+    check(len(full)==65536 and sha256(full[61440:]).hexdigest()==BOOT,
           'Unknown bootloader or incomplete read')
+    # Only these two settings pages differed between observed stock images.
+    check(sha256(full[0xb000:0xc600]+full[0xca00:0xf000]).hexdigest()==DATA,
+          'Unrecognized data region. Stop here.')
     digest=sha256(full[:0xb000]).hexdigest()
     check(digest in (STOCK,PATCHED), 'Unsupported firmware. No guessed offsets.')
     return digest
 
-def isp(action,path):
+def connected():
     import hid
-    target()
+    check(not any(hid.enumerate(0x0603,pid) for pid in (0x1020,0x1021)),
+          'An ISP device is already connected. Stop here.')
     boards=hid.enumerate(0x258a,0x010c)
-    check(sum(b'col05' in d['path'].lower() for d in boards)==1,'Disconnect other keyboards')
+    check(len(boards)==8 and sum(b'col05' in d['path'].lower() for d in boards)==1,
+          'Expected one matching keyboard with eight HID collections.')
+    return (target(),tuple(sorted(d['path'] for d in boards)))
+
+def isp(action,path,identity):
+    check(action in ('read','write'),'Unknown operation')
+    check(connected()==identity,'USB device changed. Stopping.')
     options=['-s','full'] if action=='read' else []
-    subprocess.run([str(EXE),action,'-d','leobog-hi75c-pro','--format','bin',*options,str(path)],check=True)
+    subprocess.run([str(EXE),action,'--retry','1','-d','leobog-hi75c-pro','--format','bin',*options,str(path)],check=True)
     time.sleep(3)
+    check(connected()==identity,"Keyboard did not return as expected. Stop and keep backups.")
 
 def main():
     check(sys.platform=='win32' and EXE.is_file(),'Place sinowisp.exe beside setup_knob.py on Windows.')
@@ -44,38 +56,32 @@ def main():
     choice=input('Enter backup, install, or revert (anything else cancels): ').strip()
     if choice not in ('backup','install','revert'):
         return
+    identity=connected()
+    print('Expect two restarts for backup, then two more if flashing. Do not disconnect.')
     folder=ROOT/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     folder.mkdir(parents=True)
     print('Keep this folder:',folder)
     first=folder/'before.bin'
-    isp('read',first)
+    print('[1] Backup read. Keyboard will restart.',flush=True)
+    isp('read',first,identity)
     before=first.read_bytes()
     mode=identify(before)
     second=folder/'verified.bin'
-    isp('read',second)
+    print('[2] Confirm backup. Keyboard will restart.',flush=True)
+    isp('read',second,identity)
     check(before==second.read_bytes(),'Reads differ. No flash.')
     print('Verified full backup SHA-256',sha256(before).hexdigest())
     if choice=='backup':
         return
     if choice=='install':
         if mode==PATCHED:
-            print('Already running this patch. Open Knob.html. No rewrite needed.')
+            print('Already running this patch. Open Hi75C.exe. No rewrite needed.')
             return
         image=candidate(before[:61440])
         check(identify(image+before[61440:])==PATCHED,'Unexpected patch output')
     else:
         check(mode==PATCHED,'Expected the patched firmware')
-        try:
-            import tkinter as tk
-            from tkinter import filedialog
-            root=tk.Tk()
-            root.withdraw()
-            selected=filedialog.askopenfilename(title='Choose your original stock before.bin', initialdir=str(ROOT), filetypes=[('Backup','*.bin')])
-            root.destroy()
-        except ImportError:
-            selected=input('Path to original before.bin: ').strip().strip('"')
-        except tk.TclError:
-            selected=input('Path to original before.bin: ').strip().strip('"')
+        selected=input('Drag your original before.bin into this window and press Enter: ').strip().strip('"')
         if not selected:
             return
         source=Path(selected).read_bytes()
@@ -88,15 +94,29 @@ def main():
     print('Do not unplug, change devices or sleep until verification finishes.')
     if input('Type FLASH to '+choice+' or Enter to cancel: ')!='FLASH':
         return
+    check(first.read_bytes()==second.read_bytes()==before,'Backup changed. No write.')
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/'firmware.bin'
         path.write_bytes(image)
         check(path.read_bytes()==image,'Staging error')
-        isp('write',path)
+        print('[3] Writing once. Do not unplug. Keyboard will restart.',flush=True)
+        isp('write',path,identity)
     after=folder/'after.bin'
-    isp('read',after)
+    print('[4] Final read. One last restart.',flush=True)
+    isp('read',after,identity)
     check(after.read_bytes()==image+before[61440:],'Post-flash mismatch. Stop and keep all backups.')
     print('Verified. Test typing and the knob before continuing.')
 
 if __name__=='__main__':
-    main()
+    import msvcrt
+    ROOT.mkdir(exist_ok=True)
+    with (ROOT/'setup.lock').open('a+b') as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError:
+            sys.exit('Another setup may be running. Do not start a second copy.')
+        try:
+            main()
+        except (RuntimeError, OSError, subprocess.CalledProcessError, ImportError) as exc:
+            sys.exit('Stopped. Keep backups and do not retry automatically. '+str(exc))

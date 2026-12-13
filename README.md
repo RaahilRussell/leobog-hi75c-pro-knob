@@ -1,50 +1,46 @@
-# LEOBOG Hi75C Pro knob LED control
+# LEOBOG Hi75C Pro · Knob lights
 
-Set the brightness of each of the four lights inside the volume knob over USB.
+The clear volume knob has **four LEDs**. Each lights a different corner in a fixed color. This Windows app lets you dim each one independently over USB, from 0 (off) to 255 (full brightness).
 
-[**Download ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · Windows · Wired USB · Tested on one Hi75C Pro
+[**First time? Download the setup ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · [**Already installed the patch? Get Hi75C.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe)
 
-If this helped you, a ⭐ on GitHub would be appreciated.
+<img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
-## Use the lights
+## If you've never installed this patch
 
-1. Extract the ZIP. **Stock keyboard?** [Install the patch](#first-time-setup) before connecting.
-2. Open **Knob.html** in Chrome or Edge. Click **Connect** and select your keyboard.
-3. Pick a preset or move the sliders, then hit **Apply**. **Master** dims all four together. **Factory effects** gives control back to the keyboard.
+The factory firmware ignores normal lighting commands for the knob. You need to update the keyboard **once** before the app can control it.
 
-| Knob from your seat | Left | Right |
-| --- | --- | --- |
-| Top | 🔵 Blue | 🟣 Purple |
-| Bottom | 🟢 Green | 🔴 Red |
+> **Experimental · Tested on one Hi75C Pro over wired USB.** A failed flash can permanently disable the keyboard. Backups only help if USB programming still works. Do not use on a Hi75 or force a failed check.
 
-Each corner has a fixed color. For clean purple, light just the top right. Red and blue show up as separate patches.
+1. Extract the ZIP. Open the folder containing **Setup.cmd**.
+2. Install [Python 3 for Windows](https://www.python.org/downloads/windows/) with Python on PATH. Open PowerShell and run `python -m pip install hidapi`.
+3. Put **sinowisp.exe** next to **Setup.cmd**. This separate USB programming tool must support `leobog-hi75c-pro`. [Source and build instructions below](#tools-and-source).
+4. Close lighting apps, plug in one Hi75C Pro by USB and double-click **Setup.cmd**. Type `install` and press Enter. The keyboard disconnects twice while setup reads and compares two backups. Keep the folder it prints.
+5. If the checks pass, type `FLASH` and press Enter. Expect two more restarts for the write and final check. **Keep USB connected and the PC awake until you see “Verified.”** Test typing before continuing.
 
-## First-time setup
+## Change the lights
 
-> **Experimental.** A failed flash can brick your keyboard. A backup only helps if the board still accepts firmware updates. Skip this if you can't risk losing the board.
+Open **Hi75C.exe**, click **Connect** and confirm you installed the patch. The app applies the preview immediately. Drag any slider to adjust that corner live. The square shows the layout from your seat. The lights stay in their own corners, so mixing two channels can leave two visible colors.
 
-1. Install [Python 3](https://www.python.org/downloads/windows/) and run `python -m pip install hidapi`. Put `sinowisp.exe` beside **Setup.cmd** or on PATH. Use a [sinowisp build with the Hi75C Pro profile](https://github.com/karstx/sinowisp). If building with Rust, run `cargo build --release` in that checkout and use `target/release/sinowisp.exe`.
-2. Plug in one Hi75C Pro by USB and close other lighting apps. Run **Setup.cmd** and choose **install**.
-3. Setup checks the firmware and bootloader and compares two backups. Keep the printed backup folder. If any check fails, stop.
-4. Type **FLASH** to proceed. Keep the board plugged in and the computer awake through verification. Test typing, then open **Knob.html**.
+- **Factory effects** returns control to the keyboard. Moving a slider resumes manual control.
+- **New PC or lost the app?** Download just the EXE above. No Python, setup or reflash needed on an already patched keyboard.
+- **Remove the patch** with **Setup.cmd → revert**. Drag the original `before.bin` from your first install under `%USERPROFILE%\Hi75C-backups` into the prompt. Press Enter, then confirm with `FLASH`. This restores stock code while keeping current settings.
 
-## Download again or reflash
+If setup reports an error, stop and keep the backups. Repeated restarts after setup exits are unexpected. Do not keep reflashing.
 
-- **Lost the controller?** [Download the ZIP again](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip), extract it and open **Knob.html**. No reflash needed.
-- **Back on stock firmware?** Run **Setup.cmd → install** again. It skips the write if this patch is already installed.
-- **Return to stock?** Choose **revert** and pick the original `before.bin` from your first install under `%USERPROFILE%\Hi75C-backups`. This restores stock code and keeps current settings. For a clean reinstall, verify stock operation before running **install** again.
+## How the four LEDs were found
 
-## Prefer the terminal?
+The knob started as a black box. USB commands changed the keys, but even a full keyboard lighting update left the knob untouched. Holding the knob changed its lighting without a USB message, pointing to the keyboard's own firmware.
 
-```console
-python knob.py 0 96 0 0
-python knob.py --restore
-```
+Tracing the button in the 8051 firmware led to a separate lighting routine at `0x4402`. The normal renderer skips two matrix positions, 41 and 47. The knob routine writes three brightness values at the first position and one at the second. Activating each output alone revealed **blue upper left, purple upper right, green lower left and red lower right**.
 
-The first command lights purple. Values run from 0 to 255 in **blue, purple, green, red** order. The second restores factory effects.
+The patch recognizes a tagged USB lighting report and routes four levels to those outputs. It changes 140 bytes locally. No factory firmware is distributed.
 
-## How it was found
+## Tools and source
 
-USB lighting commands changed the keys but left the knob alone. Tracing the knob button in the factory firmware led to a separate routine that writes four brightness values. Testing one output at a time revealed the corner map above.
+- **Flasher** · Build [sinowisp](https://github.com/karstx/sinowisp) with Rust using `cargo build --release` in its checkout. Copy `target/release/sinowisp.exe` into the setup folder. The flasher is not bundled.
+- **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
+- **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
+- **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python test_setup.py` for offline failure tests.
 
-The patch sends those levels through the existing USB lighting interface. It builds locally from your own firmware. The patch and corner map were tested on hardware. The packaged installer and browser controls were checked offline only.
+If this helped you, a ⭐ would be appreciated.
