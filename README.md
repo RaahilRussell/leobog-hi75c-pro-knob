@@ -1,8 +1,11 @@
 # LEOBOG Hi75C Pro · Knob lights
 
+> [!CAUTION]
+> **LEOBOG Hi75C Pro ONLY.** Check the model label on your keyboard before downloading. If it says **Hi75**, **Hi75C** without **Pro**, or anything else, do not run setup. If you’re unsure, stop. Installing the wrong firmware can permanently disable your keyboard.
+
 Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-[**Download for Windows ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · [Already installed the patch?](#daily-use)
+[**Download for Hi75C Pro only · Windows ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · [Already installed the patch?](#daily-use)
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
@@ -11,7 +14,7 @@ Adjust the four lights under your volume knob independently. Each slider control
 Your keyboard needs a **one-time firmware update** before the sliders can control the knob. You’ll need a Windows PC, internet access and a USB cable. The launcher handles the commands for you.
 
 > [!WARNING]
-> **Check the model label first. Only use this on a LEOBOG Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
+> **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
 
 ### 1. Download and open setup
 
@@ -50,7 +53,7 @@ Open **Hi75C.exe** in the extracted folder, click **Connect** and confirm that t
 
 Drag a slider from **0** (off) to **255** (full brightness). Looking down at the knob, blue and purple are on top, green and red below. Click **Factory effects** to give control back to the keyboard. Moving a slider resumes manual control.
 
-**Already patched or using a new PC?** [Download just Hi75C.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe). The patch stays on the keyboard. You can skip setup entirely.
+**Already patched or using a new PC?** [Download Hi75C.exe for Hi75C Pro only](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe). The patch stays on the keyboard. You can skip setup entirely.
 
 ## Help
 
