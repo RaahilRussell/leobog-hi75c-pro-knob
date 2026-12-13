@@ -4,6 +4,8 @@ Set the brightness of each of the four lights inside the volume knob over USB.
 
 [**Download ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · Windows · Wired USB · Tested on one Hi75C Pro
 
+If this helped you, a ⭐ on GitHub would be appreciated.
+
 ## Use the lights
 
 1. Extract the ZIP. **Stock keyboard?** [Install the patch](#first-time-setup) before connecting.
@@ -21,12 +23,16 @@ Each corner has a fixed color. For clean purple, light just the top right. Red a
 
 > **Experimental.** A failed flash can brick your keyboard. A backup only helps if the board still accepts firmware updates. Skip this if you can't risk losing the board.
 
-1. Install [Python 3](https://www.python.org/downloads/windows/) and run `python -m pip install hidapi`. Put [sinowisp.exe](https://github.com/carlossless/sinowisp) beside **Setup.cmd**. You need a build with the `leobog-hi75c-pro` profile.
+1. Install [Python 3](https://www.python.org/downloads/windows/) and run `python -m pip install hidapi`. Put `sinowisp.exe` beside **Setup.cmd** or on PATH. Use a [sinowisp build with the Hi75C Pro profile](https://github.com/karstx/sinowisp). If building with Rust, run `cargo build --release` in that checkout and use `target/release/sinowisp.exe`.
 2. Plug in one Hi75C Pro by USB and close other lighting apps. Run **Setup.cmd** and choose **install**.
 3. Setup checks the firmware and bootloader and compares two backups. Keep the printed backup folder. If any check fails, stop.
 4. Type **FLASH** to proceed. Keep the board plugged in and the computer awake through verification. Test typing, then open **Knob.html**.
 
-To uninstall, run **Setup.cmd**, choose **revert** and select your original `before.bin` by entering its path. This restores stock code while keeping current settings.
+## Download again or reflash
+
+- **Lost the controller?** [Download the ZIP again](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip), extract it and open **Knob.html**. No reflash needed.
+- **Back on stock firmware?** Run **Setup.cmd → install** again. It skips the write if this patch is already installed.
+- **Return to stock?** Choose **revert** and pick the original `before.bin` from your first install under `%USERPROFILE%\Hi75C-backups`. This restores stock code and keeps current settings. For a clean reinstall, verify stock operation before running **install** again.
 
 ## Prefer the terminal?
 

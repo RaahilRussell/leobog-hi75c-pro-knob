@@ -2,6 +2,7 @@
 from datetime import datetime
 from hashlib import md5, sha256
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import time
@@ -10,6 +11,8 @@ from knob import target
 from patch import STOCK, PATCHED, candidate
 
 EXE = Path(__file__).resolve().with_name('sinowisp.exe')
+if not EXE.is_file() and shutil.which('sinowisp.exe'):
+    EXE = Path(shutil.which('sinowisp.exe')).resolve()
 BOOT = '3e0ebd0c440af5236d7ff8872343f85d'
 ROOT = Path.home() / 'Hi75C-backups'
 
@@ -35,6 +38,8 @@ def isp(action,path):
 
 def main():
     check(sys.platform=='win32' and EXE.is_file(),'Place sinowisp.exe beside setup_knob.py on Windows.')
+    help_text=subprocess.check_output([str(EXE),'read','--help'],text=True)
+    check('leobog-hi75c-pro' in help_text, 'This sinowisp build lacks the required Hi75C Pro profile.')
     print('One wired Hi75C Pro only. Close lighting apps. Reads briefly restart the keyboard.')
     choice=input('Enter backup, install, or revert (anything else cancels): ').strip()
     if choice not in ('backup','install','revert'):
@@ -53,12 +58,27 @@ def main():
     if choice=='backup':
         return
     if choice=='install':
-        check(mode==STOCK,'Already patched')
+        if mode==PATCHED:
+            print('Already running this patch. Open Knob.html. No rewrite needed.')
+            return
         image=candidate(before[:61440])
         check(identify(image+before[61440:])==PATCHED,'Unexpected patch output')
     else:
         check(mode==PATCHED,'Expected the patched firmware')
-        source=Path(input('Full path to your original before.bin: ').strip().strip('"')).read_bytes()
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+            root=tk.Tk()
+            root.withdraw()
+            selected=filedialog.askopenfilename(title='Choose your original stock before.bin', initialdir=str(ROOT), filetypes=[('Backup','*.bin')])
+            root.destroy()
+        except ImportError:
+            selected=input('Path to original before.bin: ').strip().strip('"')
+        except tk.TclError:
+            selected=input('Path to original before.bin: ').strip().strip('"')
+        if not selected:
+            return
+        source=Path(selected).read_bytes()
         check(identify(source)==STOCK and source[61440:]==before[61440:],'Original backup mismatch')
         # Revert code only. Preserve current settings and device-specific data.
         image=source[:0xb000]+before[0xb000:61440]
