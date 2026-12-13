@@ -45,7 +45,7 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 
 ## Tools and source
 
-- **Flasher** · Build [sinowisp](https://github.com/karstx/sinowisp) with Rust using `cargo build --release` in its checkout. Copy `target/release/sinowisp.exe` into the setup folder. The flasher is not bundled.
+- **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The flasher is not bundled. Setup checks for the device profile, but does not verify which flasher build you supply.
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
 - **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python test_setup.py` for offline failure tests.
