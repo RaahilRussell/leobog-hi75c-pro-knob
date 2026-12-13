@@ -2,6 +2,7 @@
 setlocal
 cd /d "%~dp0"
 echo Hi75C Pro
+if exist "Maintenance.exe" echo Before setup, run Check-Compatibility.cmd first. Stop if any check fails.
 echo 1. Open lights (already patched)
 echo 2. Prepare tools and open setup (backup, install or revert)
 echo 3. Open backups

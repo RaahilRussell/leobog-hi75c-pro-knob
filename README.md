@@ -5,7 +5,10 @@
 
 Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-1/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
+[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-2/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
+
+> [!IMPORTANT]
+> **Run Check-Compatibility.cmd before Setup.cmd.** Extract the whole ZIP first. Look for three PASS lines. If the checker is missing or any check fails, **stop**. After it passes, choose `backup` in Setup.cmd to verify firmware before installing.
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
@@ -18,7 +21,7 @@ Your keyboard needs a **one-time firmware update** before the sliders can contro
 
 ### 1. Check your PC and keyboard
 
-1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-1/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-2/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
 2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
 3. On 64-bit Windows 10 or 11, connect laptop power, prevent sleep and close lighting apps. Connect one wired Hi75C Pro. Open **Check-Compatibility.cmd**. If it is missing, stop and get the new ZIP.
 4. Look for three **PASS** lines. The checker tests the flasher profile, backup storage and USB access without reading firmware or restarting the keyboard. If it fails, stop. Check the extracted folder, cable and other open apps. USB identifiers alone cannot prove the model.
