@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hi75C Pro · Knob lights</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131518;color:#f3f4f6;font:15px system-ui;display:grid;min-height:100vh;place-items:center}
+main{width:min(100%,440px);padding:24px}header,footer,label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+small{color:#b0b7c5;letter-spacing:.12em}h1{font-size:25px;margin:4px 0}
+button{cursor:pointer;border:1px solid #454851;border-radius:9px;padding:11px;background:#24272e;color:inherit;font:inherit}
+button:hover{border-color:white}button:disabled{opacity:.5;cursor:default}
+#apply{background:#e2edfd;color:#131518;font-weight:650;flex:1}
+#dial{width:170px;aspect-ratio:1;margin:22px auto;border:6px solid #383c44;border-radius:50%;position:relative;box-shadow:0 12px 28px #0008,inset 0 0 0 2px #727782}
+#dial:after{content:"";position:absolute;inset:26%;border-radius:50%;background:linear-gradient(145deg,#494f59,#20242a);box-shadow:0 3px 12px #000b}
+i{position:absolute;width:24px;height:24px;border-radius:50%;background:currentColor;box-shadow:0 0 22px 6px}
+label{margin:16px 0}span{width:90px}input{min-width:60px;flex:1;accent-color:var(--t,#eee)}output{text-align:right;width:46px;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:6px;flex-wrap:wrap}nav button{flex:1;font-size:13px;padding:9px}
+p,details{font-size:13px;color:#bfc6d1;line-height:1.5}summary{cursor:pointer}hr{border:0;border-top:1px solid #383c44}
+</style>
+<main>
+<header><div><small>LEOBOG · HI75C PRO</small><h1>Knob lights</h1></div><button id="connect">Connect</button></header>
+<div id="dial" role="img" aria-label="Blue upper left, purple upper right, green lower left, red lower right"></div>
+<nav><button data-set="0,100,0,0">Purple</button><button data-set="20,100,0,0">Violet</button><button data-set="100,100,100,100">All four</button><button data-set="0,0,0,0">Off</button></nav>
+<section id="controls"></section>
+<footer><button id="apply" disabled>Apply</button><button id="release" disabled>Factory effects</button></footer>
+<p id="status" role="status">Preview only. Connect a patched keyboard to send changes.</p>
+<details><summary>First time? Read before connecting</summary>
+<p>Only for the Hi75C Pro running this project’s patch. See README for backup and setup. Stock firmware can change the whole keyboard instead. Close other lighting apps. The four corners have fixed hues. Match their apparent brightness with the sliders, then use Master to dim them together. Factory effects releases control without removing the patch.</p></details>
+</main>
+<script>
+const $=id=>document.getElementById(id), sliders=[],dots=[];
+let device, busy=false;
+const say=t=>$('status').textContent=t;
+function preview(){
+ const vals=sliders.map(s=>+s.value);
+ sliders.forEach((s,i)=>{s.nextElementSibling.value=vals[i]+'%'});
+ dots.forEach((d,i)=>d.style.opacity=.06+.94*vals[i]*vals[4]/10000);
+ return vals;
+}
+['Blue','Purple','Green','Red','Master'].forEach((name,i)=>{
+ const color=['#489aff','#c389ff','#46e59b','#ff6666','#f8fafc'][i];
+ if(i<4){
+  const d=document.createElement('i');
+  d.style.cssText='color:'+color+';left:'+(i%2?67:18)+'%;top:'+(i>1?67:18)+'%';
+  $('dial').append(d);dots.push(d);
+ }else $('controls').append(document.createElement('hr'));
+ const row=document.createElement('label');
+ row.style.setProperty('--t',color);
+ row.innerHTML='<span>'+name+'</span><input type="range" min="0" max="100" value="'+[0,100,0,0,38][i]+'"><output></output>';
+ $('controls').append(row);
+ const s=row.querySelector('input');sliders.push(s);s.oninput=preview;
+});
+try{const v=JSON.parse(localStorage.getItem('knob-v1'));if(Array.isArray(v)&&v.length===5&&v.every(Number.isFinite))sliders.forEach((s,i)=>s.value=v[i])}catch{}
+preview();
+document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{b.dataset.set.split(',').forEach((v,i)=>sliders[i].value=v);preview()});
+function payload(values,restore){
+ const data=new Uint8Array(519);
+ data.set([8,0,0,1,0,122,1]);
+ const [blue,purple,green,red]=values.map(v=>Math.round(255*v*values[4]/10000));
+ data.set([blue,green,red],130);data[94]=purple;
+ data.set([75,78,restore?82:66],148);
+ return data;
+}
+function update(){
+ $('apply').disabled=$('release').disabled=busy||!device?.opened;
+ $('connect').disabled=busy;
+ $('connect').textContent=device?.opened?'Disconnect':'Connect';
+}
+$('connect').onclick=async()=>{
+ if(!navigator.hid)return say('Open this file in desktop Chrome or Edge.');
+ busy=true;update();
+ try{
+  if(device?.opened){await device.close();device=null;say('Disconnected.');return}
+  if(!confirm('Has this keyboard already been patched with this project? Only continue if yes.'))return;
+  const list=await navigator.hid.requestDevice({filters:[{vendorId:0x258a,productId:0x010c,usagePage:0xff00,usage:1}]});
+  const match=list.filter(d=>d.collections.some(c=>c.featureReports?.some(r=>r.reportId===6&&r.items.reduce((n,x)=>n+x.reportSize*x.reportCount,0)===519*8)));
+  if(match.length!==1)return say('Select one Hi75C Pro with the 519-byte feature report. Close other lighting apps.');
+  device=match[0];await device.open();say('Connected. Press Apply to send the preview.');
+ }catch(e){say(e.message)}finally{busy=false;update()}
+};
+navigator.hid?.addEventListener('disconnect',e=>{if(device===e.device){device=null;update();say('Keyboard disconnected.')}});
+async function send(restore){
+ const v=preview();busy=true;update();
+ try{
+  await device.sendFeatureReport(6,payload(v,restore));
+  if(!restore)try{localStorage.setItem('knob-v1',JSON.stringify(v))}catch{}
+  say(restore?'Factory effects requested.':'Levels sent.');
+ }catch(e){say(e.message)}finally{busy=false;update()}
+}
+$('apply').onclick=()=>send(false);$('release').onclick=()=>send(true);
+</script>
+</html>
