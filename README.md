@@ -5,35 +5,26 @@
 
 Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-[**Download for Hi75C Pro only · Windows ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · [Already installed the patch?](#daily-use)
+[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-11/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
 ## First time? Start here
 
-Your keyboard needs a **one-time firmware update** before the sliders can control the knob. Connect your Hi75C Pro to your Windows PC using a USB cable. You’ll also need internet access for setup. The launcher handles the commands for you.
+Your keyboard needs a **one-time firmware update** before the sliders can control the knob. Connect your Hi75C Pro to your Windows PC using a USB cable. Everything you need is in the Windows ZIP. No Python, Rust or build tools to install.
 
 > [!WARNING]
 > **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
 
-### 1. Download and open setup
+### 1. Open setup
 
-1. [Download the ZIP](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip). In **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
-2. Open the extracted folder until you see **Start.cmd**. If Windows hides extensions, look for **Start** with the type **Windows Command Script**.
-3. Double-click **Start.cmd**. A black menu opens. Press **2** for setup.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-11/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
+3. Close lighting apps. With only one Hi75C Pro connected by USB, double-click **Setup.cmd**. If file extensions are hidden, look for **Setup** with the type **Windows Command Script**.
 
-### 2. Follow the prompts
+### 2. Install the patch once
 
-If a download page opens, install the tool it asks for, then **reopen Start.cmd and press 2**. You may need to do this twice.
-
-- **Python** → Install [Python 3 for Windows](https://www.python.org/downloads/windows/). If offered, check **Add Python to PATH**.
-- **Rust** → Run the [Rust installer](https://rustup.rs/). Install the Visual Studio C++ build tools if prompted, then finish Rust setup.
-
-When you see **Press Enter to continue**, press **Enter**. Leave the window open while it prepares the USB tools. This can take several minutes. When you see `Enter backup, install, or revert`, you’re ready.
-
-### 3. Install the patch once
-
-Close any keyboard lighting apps. Connect **one Hi75C Pro** by USB. Keep the PC awake and the keyboard plugged in throughout the update.
+Keep the PC awake and the keyboard plugged in throughout the update.
 
 | When you see | What to do |
 | --- | --- |
@@ -58,9 +49,16 @@ Drag a slider from **0** (off) to **255** (full brightness). Looking down at the
 ## Help
 
 <details>
+<summary><strong>Setup asks me to install Python or Rust</strong></summary>
+
+You have the source code. Use the **Hi75C-Windows.zip** download at the top of this page and extract it into a new folder. Open **Setup.cmd** there.
+
+</details>
+
+<details>
 <summary><strong>I want to remove the patch</strong></summary>
 
-Close lighting apps and connect one Hi75C Pro by USB. Open **Start.cmd → 3** and find the original `before.bin` from your first install. Reopen **Start.cmd → 2**, follow the preparation prompts and enter `revert`. After the two backup restarts, drag the original file into the window and press **Enter**. Confirm with `FLASH` only if all checks pass.
+Close lighting apps and connect one Hi75C Pro by USB. Open **Start.cmd → 3** and find the original `before.bin` from your first install. Open **Setup.cmd** and enter `revert`. After the two backup restarts, drag the original file into the window and press **Enter**. Confirm with `FLASH` only if all checks pass.
 
 Keep the PC awake and USB connected through two more restarts. Wait for the final **Verified** message. This restores the original code while preserving current settings.
 
