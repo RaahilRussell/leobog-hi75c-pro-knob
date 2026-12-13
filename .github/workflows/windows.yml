@@ -50,8 +50,9 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or "$result" -notmatch 'Enter backup') { throw "Setup smoke test failed" }
           $env:PYTHONUTF8 = '1'
           $probe = .\Maintenance.exe --check 2>&1 | Out-String
-          if ($LASTEXITCODE -eq 0 -or $probe -notmatch 'PASS Backup folder' -or $probe -notmatch 'Expected one matching keyboard' -or $probe -match 'Enter backup') { throw "Expected no-keyboard rejection. $probe" }
+          if ($LASTEXITCODE -ne 1 -or $probe -notmatch 'PASS Backup folder' -or $probe -notmatch 'Expected one matching keyboard' -or $probe -match 'Enter backup') { throw "Expected no-keyboard rejection. $probe" }
           Pop-Location
+          exit 0 # The checker correctly rejected a missing keyboard.
       - uses: actions/upload-artifact@v4
         with:
           name: Hi75C-Windows
