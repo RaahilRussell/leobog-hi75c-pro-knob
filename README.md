@@ -1,44 +1,70 @@
 # LEOBOG Hi75C Pro · Knob lights
 
-The clear volume knob has **four LEDs**. Each lights a different corner in a fixed color. This Windows app lets you dim each one independently over USB, from 0 (off) to 255 (full brightness).
+Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-**Already patched?** Open [Hi75C.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe) and click **Connect**. Skip setup.
-
-**First install or maintenance** (Windows launcher awaiting hardware testing) · Extract the entire ZIP and double-click **Start.cmd**. Press **1** for lights, **2** for setup or **3** for backups.
-
-- **Portable Windows ZIP** · From [Windows builds](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/actions/workflows/windows.yml), open a successful run and download **Hi75C-Windows** under Artifacts while available. Sign in to GitHub first. Keep the included `_internal` folder. No separate Python or Rust installation required.
-- **[Source ZIP](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip)** · Option 2 opens the download page for missing Python 3 or Rust tools. Install them with Windows C++ build tools as needed, then reopen **Start.cmd**. Press Enter to allow local dependency setup. It installs hidapi in `.setup-env` and builds the pinned sinowisp source unless you already supplied the executable beside setup or on PATH. The first build needs internet and may take several minutes.
+[**Download for Windows ZIP**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip) · [Already installed the patch?](#daily-use)
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
-## If you've never installed this patch
+## First time? Start here
 
-The factory firmware ignores normal lighting commands for the knob. You need to update the keyboard **once** before the app can control it.
+Your keyboard needs a **one-time firmware update** before the sliders can control the knob. You’ll need a Windows PC, internet access and a USB cable. The launcher handles the commands for you.
 
-> **Experimental · Tested on one Hi75C Pro over wired USB.** A failed flash can permanently disable the keyboard. Backups only help if USB programming still works. Do not use on a Hi75 or force a failed check.
+> [!WARNING]
+> **Check the model label first. Only use this on a LEOBOG Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
 
-> [!IMPORTANT]
-> **Your keyboard will briefly turn off and reconnect 4 times during a full install or uninstall. This is expected.** The lights may go dark and typing may stop each time. Leave it plugged in and keep the PC awake.
->
-> Restarts **1 and 2** happen while setup reads and checks your backup. Wait for the keyboard to come back before typing `FLASH`. Restarts **3 and 4** happen during writing and verification. Wait for **Verified** before unplugging.
->
-> Expect only **2 restarts** if you choose backup, cancel at the `FLASH` prompt, or already have the patch installed when you choose install. Opening the lighting app causes **none**.
+### 1. Download and open setup
 
-1. Close lighting apps and connect one wired Hi75C Pro. Open **Start.cmd** and press **2**.
-2. Type `install` and press Enter. Keep the backup folder shown on screen.
-3. If the checks pass, type `FLASH` and press Enter. Wait for **Verified**, then test typing before opening the app.
+1. [Download the ZIP](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip). In **Downloads**, right-click the ZIP and choose **Extract All → Extract**.
+2. Open the extracted folder until you see **Start.cmd**. If Windows hides extensions, look for **Start** with the type **Windows Command Script**.
+3. Double-click **Start.cmd**. A black menu opens. Press **2** for setup.
 
-## Change the lights
+### 2. Follow the prompts
 
-Open **Hi75C.exe**, click **Connect** and confirm you installed the patch. The app applies the preview immediately. Drag any slider to adjust that corner live. The square shows the layout from your seat. The lights stay in their own corners, so mixing two channels can leave two visible colors.
+If a download page opens, install the tool it asks for, then **reopen Start.cmd and press 2**. You may need to do this twice.
 
-- **Factory effects** returns control to the keyboard. Moving a slider resumes manual control.
-- **New PC or lost the app?** Download just the EXE above. No Python, setup or reflash needed on an already patched keyboard.
-- **Remove the patch** with **Start.cmd → 2 → revert**. Drag the original `before.bin` from your first install under `%USERPROFILE%\Hi75C-backups` into the prompt. Press Enter, then confirm with `FLASH`. This restores stock code while keeping current settings.
+- **Python** → Install [Python 3 for Windows](https://www.python.org/downloads/windows/). If offered, check **Add Python to PATH**.
+- **Rust** → Run the [Rust installer](https://rustup.rs/). Install the Visual Studio C++ build tools if prompted, then finish Rust setup.
 
-If setup reports an error, stop and keep the backups. Repeated restarts after setup exits are unexpected. Do not keep reflashing.
+When you see **Press Enter to continue**, press **Enter**. Leave the window open while it prepares the USB tools. This can take several minutes. When you see `Enter backup, install, or revert`, you’re ready.
 
-## How the four LEDs were found
+### 3. Install the patch once
+
+Close any keyboard lighting apps. Connect **one Hi75C Pro** by USB. Keep the PC awake and the keyboard plugged in throughout the update.
+
+| When you see | What to do |
+| --- | --- |
+| `Enter backup, install, or revert` | Type `install` and press **Enter**. |
+| Restarts 1 and 2 | Wait while setup makes and checks your backup. The lights and typing will briefly stop each time. |
+| `Type FLASH to install` | Wait for typing to return. Type `FLASH` in capitals and press **Enter** to write the patch. Pressing Enter alone cancels. |
+| Restarts 3 and 4 | Leave the cable connected while setup writes and checks the update. |
+| `Verified. Test typing and the knob before continuing.` | Test typing, then open the lighting app below. |
+
+**Keep your original backup.** Open **Start.cmd** and press **3** to find it. Save the entire folder from your first install, including `before.bin`.
+
+If setup says **Already running this patch**, skip straight to the app. If it reports an error or the keyboard keeps restarting after setup closes, stop and keep your backups. Don’t repeat the update.
+
+## Daily use
+
+Open **Hi75C.exe** in the extracted folder, click **Connect** and confirm that the patch is installed. Your knob immediately takes on the colors shown in the preview.
+
+Drag a slider from **0** (off) to **255** (full brightness). Looking down at the knob, blue and purple are on top, green and red below. Click **Factory effects** to give control back to the keyboard. Moving a slider resumes manual control.
+
+**Already patched or using a new PC?** [Download just Hi75C.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe). The patch stays on the keyboard. You can skip setup entirely.
+
+## Help
+
+<details>
+<summary><strong>I want to remove the patch</strong></summary>
+
+Close lighting apps and connect one Hi75C Pro by USB. Open **Start.cmd → 3** and find the original `before.bin` from your first install. Reopen **Start.cmd → 2**, follow the preparation prompts and enter `revert`. After the two backup restarts, drag the original file into the window and press **Enter**. Confirm with `FLASH` only if all checks pass.
+
+Keep the PC awake and USB connected through two more restarts. Wait for the final **Verified** message. This restores the original code while preserving current settings.
+
+</details>
+
+<details>
+<summary><strong>How the four LEDs were found</strong></summary>
 
 The knob started as a black box. USB commands changed the keys, but even a full keyboard lighting update left the knob untouched. Holding the knob changed its lighting without a USB message, pointing to the keyboard's own firmware.
 
@@ -46,11 +72,16 @@ Tracing the button in the 8051 firmware led to a separate lighting routine at `0
 
 The patch recognizes a tagged USB lighting report and routes four levels to those outputs. It changes 140 bytes locally. No factory firmware is distributed.
 
-## Tools and source
+</details>
 
-- **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The source ZIP omits the flasher binary. Setup checks for the device profile, but does not verify which flasher build you supply.
+<details>
+<summary><strong>For developers · Source, builds and tests</strong></summary>
+
+[Launcher](Start.cmd) · [Dependency setup](prepare.py) · [Backup and verification](setup_knob.py) · [Firmware changes](patch.py) · [Windows build workflow](.github/workflows/windows.yml)
+
+- **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The launcher automates this build when it cannot find the executable. Setup checks for the device profile, but does not verify which flasher build you supply.
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
 - **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python test_setup.py` for offline failure tests.
 
-If this helped you, a ⭐ would be appreciated.
+</details>
