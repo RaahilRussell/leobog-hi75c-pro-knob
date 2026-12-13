@@ -1,0 +1,19 @@
+Only for a wired LEOBOG Hi75C Pro. Check the physical label first.
+Stop if unsure. A similar model can have the same USB identifiers.
+
+1. Extract the entire ZIP on 64-bit Windows 10 or 11. Connect power,
+   prevent sleep, close lighting apps and connect one keyboard by USB.
+2. Open Check-Compatibility.cmd. It checks the local flasher profile,
+   backup storage and USB access. No firmware reads, writes or restarts.
+   Stop on any error. Check your cable and extracted files.
+3. If all checks pass, open Setup.cmd and type backup. This reads firmware
+   twice and briefly restarts the keyboard twice. Keep USB connected.
+   Keep the entire verified backup folder somewhere safe.
+4. Already running this patch? Open Hi75C.exe. For recognized stock only,
+   reopen Setup.cmd and type install. Two more backup restarts occur.
+   Enter cancels at the FLASH prompt. Typing FLASH writes firmware and
+   causes two more restarts including verification. Wait for Verified.
+
+Experimental and unsigned. Passing checks cannot guarantee compatibility
+or recovery. Power loss or incompatible hardware can disable the keyboard.
+On a firmware error, stop, keep backups and do not repeat the update.

@@ -5,7 +5,7 @@
 
 Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-11/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
+[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-1/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
@@ -16,13 +16,17 @@ Your keyboard needs a **one-time firmware update** before the sliders can contro
 > [!WARNING]
 > **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
 
-### 1. Open setup
+### 1. Check your PC and keyboard
 
-1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-11/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-1/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
 2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
-3. Close lighting apps. With only one Hi75C Pro connected by USB, double-click **Setup.cmd**. If file extensions are hidden, look for **Setup** with the type **Windows Command Script**.
+3. On 64-bit Windows 10 or 11, connect laptop power, prevent sleep and close lighting apps. Connect one wired Hi75C Pro. Open **Check-Compatibility.cmd**. If it is missing, stop and get the new ZIP.
+4. Look for three **PASS** lines. The checker tests the flasher profile, backup storage and USB access without reading firmware or restarting the keyboard. If it fails, stop. Check the extracted folder, cable and other open apps. USB identifiers alone cannot prove the model.
+5. Open **Setup.cmd** and type `backup`. This reads firmware twice and restarts the keyboard twice. Leave it connected. Save the verified backup folder separately. If you see **Already running this patch**, skip to daily use. Only continue after **Recognized stock firmware**. If a read fails or the firmware is unknown, stop and keep the backups.
 
 ### 2. Install the patch once
+
+Reopen **Setup.cmd**. Installation repeats the backup checks, so expect four additional restarts. Passing the checks cannot guarantee recovery or rule out every hardware revision.
 
 Keep the PC awake and the keyboard plugged in throughout the update.
 
@@ -51,7 +55,7 @@ Drag a slider from **0** (off) to **255** (full brightness). Looking down at the
 <details>
 <summary><strong>Setup asks me to install Python or Rust</strong></summary>
 
-You have the source code. Use the **Hi75C-Windows.zip** download at the top of this page and extract it into a new folder. Open **Setup.cmd** there.
+You have the source code. Use the **Hi75C-Windows.zip** download at the top of this page and extract it into a new folder. Read **CHECK-FIRST.txt** and run **Check-Compatibility.cmd** there.
 
 </details>
 
@@ -83,6 +87,6 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 - **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The launcher automates this build when it cannot find the executable. Setup checks for the device profile, but does not verify which flasher build you supply.
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
-- **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python test_setup.py` for offline failure tests.
+- **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
 
 </details>

@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths-ignore: ['**.md']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +24,17 @@ jobs:
           path: flasher
           persist-credentials: false
       - run: python -m pip install hidapi pyinstaller
-      - run: python test_setup.py
+      - run: python -m unittest discover -v
+      - run: node test_web.js
+      - shell: pwsh
+        run: |
+          $compiler = "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+          & $compiler /target:exe /main:TestReport /out:TestReport.exe Knob.cs TestReport.cs
+          if ($LASTEXITCODE) { throw "Controller compilation failed" }
+          .\TestReport.exe
+          if ($LASTEXITCODE) { throw "Controller tests failed" }
+          & $compiler /target:winexe /optimize+ /out:Hi75C.exe Knob.cs
+          if ($LASTEXITCODE) { throw "App build failed" }
       - run: cargo build --release --locked
         working-directory: flasher
       - run: python -m PyInstaller --onedir --console --name Maintenance setup_knob.py
@@ -32,11 +43,14 @@ jobs:
           $dir = 'dist/Maintenance'
           Copy-Item flasher/target/release/sinowisp.exe "$dir/_internal/"
           Copy-Item flasher/LICENSE "$dir/sinowisp-LICENSE.txt"
-          Copy-Item Hi75C.exe,README.md,Start.cmd $dir
+          Copy-Item Hi75C.exe,README.md,Start.cmd,Check-Compatibility.cmd,CHECK-FIRST.txt $dir
           Set-Content "$dir/Setup.cmd" '@echo off','cd /d "%~dp0"','Maintenance.exe','pause' -Encoding ascii
           Push-Location $dir
           $result = 'cancel' | .\Maintenance.exe
           if ($LASTEXITCODE -ne 0 -or "$result" -notmatch 'Enter backup') { throw "Setup smoke test failed" }
+          $env:PYTHONUTF8 = '1'
+          $probe = .\Maintenance.exe --check 2>&1 | Out-String
+          if ($LASTEXITCODE -eq 0 -or $probe -notmatch 'PASS Backup folder' -or $probe -notmatch 'Expected one matching keyboard' -or $probe -match 'Enter backup') { throw "Expected no-keyboard rejection. $probe" }
           Pop-Location
       - uses: actions/upload-artifact@v4
         with:
@@ -45,7 +59,7 @@ jobs:
           include-hidden-files: true
   release:
     needs: package
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish portable Hi75C Pro Windows preview 1')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish Hi75C Pro compatibility preview')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,11 +74,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           test -s Hi75C-Windows/_internal/sinowisp.exe
+          test -s Hi75C-Windows/Check-Compatibility.cmd
+          test -s Hi75C-Windows/CHECK-FIRST.txt
           test -s Hi75C-Windows/Setup.cmd
           test -s Hi75C-Windows/Hi75C.exe
           test -s Hi75C-Windows/Maintenance.exe
           zip -qr Hi75C-Windows.zip Hi75C-Windows
           sha256sum Hi75C-Windows.zip > SHA256SUMS.txt
-          gh release create "windows-${GITHUB_RUN_NUMBER}" Hi75C-Windows.zip SHA256SUMS.txt \
+          tag="windows-${GITHUB_RUN_NUMBER}"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then tag=windows-preflight-1; fi
+          gh release create "$tag" Hi75C-Windows.zip SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --title "Hi75C Pro only · Windows portable preview ${GITHUB_RUN_NUMBER}" \
-            --notes "Download Hi75C-Windows.zip below. Extract All and open Setup.cmd. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."
+            --notes "Download Hi75C-Windows.zip below. Extract All, read CHECK-FIRST.txt and run Check-Compatibility.cmd before Setup.cmd. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."

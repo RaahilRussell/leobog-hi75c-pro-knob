@@ -11,7 +11,7 @@ from knob import target
 from patch import STOCK, PATCHED, candidate
 
 EXE = Path(__file__).resolve().with_name('sinowisp.exe')
-if not EXE.is_file() and shutil.which('sinowisp.exe'):
+if not getattr(sys, 'frozen', False) and not EXE.is_file() and shutil.which('sinowisp.exe'):
     EXE = Path(shutil.which('sinowisp.exe')).resolve()
 BOOT = '0f8dc851d7a6eaedfba8aae7bda1ae2739f6d55fbe85f78f4c2261875f2edc6f'
 DATA = '341fee0d03cd4aab31394d3f112887ebd84f3c350713f1a0302f4238b6815405'
@@ -38,7 +38,11 @@ def connected():
     boards=hid.enumerate(0x258a,0x010c)
     check(len(boards)==8 and sum(b'col05' in d['path'].lower() for d in boards)==1,
           'Expected one matching keyboard with eight HID collections.')
-    return (target(),tuple(sorted(d['path'] for d in boards)))
+    paths = tuple(sorted(d['path'] for d in boards))
+    check(len({p.lower() for p in paths}) == 8, 'Duplicate HID paths. Stop.')
+    control = target()
+    check(control in paths, 'Keyboard changed during detection.')
+    return control, paths
 
 def isp(action,path,identity):
     check(action in ('read','write'),'Unknown operation')
@@ -48,10 +52,45 @@ def isp(action,path,identity):
     time.sleep(3)
     check(connected()==identity,"Keyboard did not return as expected. Stop and keep backups.")
 
-def main():
+def tools_ready():
     check(sys.platform=='win32' and EXE.is_file(),'Place sinowisp.exe beside setup_knob.py on Windows.')
     help_text=subprocess.check_output([str(EXE),'read','--help'],text=True)
     check('leobog-hi75c-pro' in help_text, 'This sinowisp build lacks the required Hi75C Pro profile.')
+
+def preflight():
+    import hid
+    import struct
+    check(sys.platform == 'win32' and sys.getwindowsversion().major >= 10
+          and struct.calcsize('P') == 8, 'Use 64-bit Windows 10 or 11.')
+    tools_ready()
+    print('PASS Windows and flasher profile')
+    with tempfile.TemporaryFile(dir=ROOT) as probe:
+        probe.write(b'backup check')
+        probe.seek(0)
+        check(probe.read() == b'backup check', 'Backup folder is not writable.')
+    check(shutil.disk_usage(ROOT).free >= 1048576, 'Free at least 1 MiB for backups.')
+    print('PASS Backup folder and space')
+    identity = connected()
+    device = hid.device()
+    try:
+        device.open_path(identity[0])
+    finally:
+        device.close()
+    check(connected() == identity, 'Keyboard changed during check.')
+    print('PASS USB layout and control interface access')
+    print('Preliminary checks passed. Confirm the Hi75C Pro label yourself.')
+    print('Firmware is still unknown. Run Setup.cmd and choose backup before installing.')
+
+def dispatch(args):
+    if args == ['--check']:
+        preflight()
+    elif not args:
+        main()
+    else:
+        raise RuntimeError('Unknown option. No operation performed.')
+
+def main():
+    tools_ready()
     print('One wired Hi75C Pro only. Close lighting apps.')
     print('EXPECTED: Your keyboard will briefly turn off and reconnect 4 times during a full install or revert.')
     print('Lights and typing may stop each time. Keep USB connected and the PC awake.')
@@ -76,6 +115,7 @@ def main():
     check(before==second.read_bytes(),'Reads differ. No flash.')
     print('Verified full backup SHA-256',sha256(before).hexdigest())
     if choice=='backup':
+        print('Recognized stock firmware.' if mode == STOCK else 'Already running this patch.')
         return
     if choice=='install':
         if mode==PATCHED:
@@ -122,6 +162,6 @@ if __name__=='__main__':
         except OSError:
             sys.exit('Another setup may be running. Do not start a second copy.')
         try:
-            main()
-        except (RuntimeError, OSError, subprocess.CalledProcessError, ImportError) as exc:
+            dispatch(sys.argv[1:])
+        except (RuntimeError, ValueError, EOFError, OSError, subprocess.CalledProcessError, ImportError) as exc:
             sys.exit('Stopped. Keep backups and do not retry automatically. '+str(exc))
