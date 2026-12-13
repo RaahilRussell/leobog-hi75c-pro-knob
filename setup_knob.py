@@ -52,22 +52,26 @@ def main():
     check(sys.platform=='win32' and EXE.is_file(),'Place sinowisp.exe beside setup_knob.py on Windows.')
     help_text=subprocess.check_output([str(EXE),'read','--help'],text=True)
     check('leobog-hi75c-pro' in help_text, 'This sinowisp build lacks the required Hi75C Pro profile.')
-    print('One wired Hi75C Pro only. Close lighting apps. Reads briefly restart the keyboard.')
+    print('One wired Hi75C Pro only. Close lighting apps.')
+    print('EXPECTED: Your keyboard will briefly turn off and reconnect 4 times during a full install or revert.')
+    print('Lights and typing may stop each time. Keep USB connected and the PC awake.')
+    print('Restarts 1 and 2: backup checks. Restarts 3 and 4: write and verify after FLASH.')
+    print('Backup only, canceling at FLASH, or installing an existing patch ends after 2 restarts.')
     choice=input('Enter backup, install, or revert (anything else cancels): ').strip()
     if choice not in ('backup','install','revert'):
         return
     identity=connected()
-    print('Expect two restarts for backup, then two more if flashing. Do not disconnect.')
+    print('Do not unplug the keyboard during the restarts.')
     folder=ROOT/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     folder.mkdir(parents=True)
     print('Keep this folder:',folder)
     first=folder/'before.bin'
-    print('[1] Backup read. Keyboard will restart.',flush=True)
+    print('[Restart 1] Backup read. Keyboard will restart.',flush=True)
     isp('read',first,identity)
     before=first.read_bytes()
     mode=identify(before)
     second=folder/'verified.bin'
-    print('[2] Confirm backup. Keyboard will restart.',flush=True)
+    print('[Restart 2] Confirm backup. Keyboard will restart.',flush=True)
     isp('read',second,identity)
     check(before==second.read_bytes(),'Reads differ. No flash.')
     print('Verified full backup SHA-256',sha256(before).hexdigest())
@@ -92,6 +96,7 @@ def main():
     check(sum(a!=b for a,b in zip(image,before))==140,'Unexpected patch size')
     print('Power loss or incompatible hardware can permanently disable USB recovery.')
     print('Do not unplug, change devices or sleep until verification finishes.')
+    print('2 restarts complete. Confirming will cause 2 more. Wait for Verified before unplugging.')
     if input('Type FLASH to '+choice+' or Enter to cancel: ')!='FLASH':
         return
     check(first.read_bytes()==second.read_bytes()==before,'Backup changed. No write.')
@@ -99,10 +104,10 @@ def main():
         path=Path(tmp)/'firmware.bin'
         path.write_bytes(image)
         check(path.read_bytes()==image,'Staging error')
-        print('[3] Writing once. Do not unplug. Keyboard will restart.',flush=True)
+        print('[Restart 3 of 4] Writing once. Do not unplug. Keyboard will restart.',flush=True)
         isp('write',path,identity)
     after=folder/'after.bin'
-    print('[4] Final read. One last restart.',flush=True)
+    print('[Restart 4 of 4] Final read. One last restart.',flush=True)
     isp('read',after,identity)
     check(after.read_bytes()==image+before[61440:],'Post-flash mismatch. Stop and keep all backups.')
     print('Verified. Test typing and the knob before continuing.')

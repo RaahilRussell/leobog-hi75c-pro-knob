@@ -12,11 +12,18 @@ The factory firmware ignores normal lighting commands for the knob. You need to 
 
 > **Experimental · Tested on one Hi75C Pro over wired USB.** A failed flash can permanently disable the keyboard. Backups only help if USB programming still works. Do not use on a Hi75 or force a failed check.
 
+> [!IMPORTANT]
+> **Your keyboard will briefly turn off and reconnect 4 times during a full install or uninstall. This is expected.** The lights may go dark and typing may stop each time. Leave it plugged in and keep the PC awake.
+>
+> Restarts **1 and 2** happen while setup reads and checks your backup. Wait for the keyboard to come back before typing `FLASH`. Restarts **3 and 4** happen during writing and verification. Wait for **Verified** before unplugging.
+>
+> Expect only **2 restarts** if you choose backup, cancel at the `FLASH` prompt, or already have the patch installed when you choose install. Opening the lighting app causes **none**.
+
 1. Extract the ZIP. Open the folder containing **Setup.cmd**.
 2. Install [Python 3 for Windows](https://www.python.org/downloads/windows/) with Python on PATH. Open PowerShell and run `python -m pip install hidapi`.
 3. Put **sinowisp.exe** next to **Setup.cmd**. This separate USB programming tool must support `leobog-hi75c-pro`. [Source and build instructions below](#tools-and-source).
-4. Close lighting apps, plug in one Hi75C Pro by USB and double-click **Setup.cmd**. Type `install` and press Enter. The keyboard disconnects twice while setup reads and compares two backups. Keep the folder it prints.
-5. If the checks pass, type `FLASH` and press Enter. Expect two more restarts for the write and final check. **Keep USB connected and the PC awake until you see “Verified.”** Test typing before continuing.
+4. Close lighting apps, plug in one Hi75C Pro by USB and double-click **Setup.cmd**. Type `install` and press Enter. Save the backup folder shown on screen.
+5. If the checks pass, type `FLASH` and press Enter. Wait for **Verified**, then test typing before opening the app.
 
 ## Change the lights
 
