@@ -4,10 +4,10 @@ The clear volume knob has **four LEDs**. Each lights a different corner in a fix
 
 **Already patched?** Open [Hi75C.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe) and click **Connect**. Skip setup.
 
-**First install or maintenance** · Extract the entire ZIP and double-click **Start.cmd**. Press **1** for lights, **2** for setup or **3** for backups.
+**First install or maintenance** (Windows launcher awaiting hardware testing) · Extract the entire ZIP and double-click **Start.cmd**. Press **1** for lights, **2** for setup or **3** for backups.
 
 - **Portable Windows ZIP** · From [Windows builds](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/actions/workflows/windows.yml), open a successful run and download **Hi75C-Windows** under Artifacts while available. Sign in to GitHub first. Keep the included `_internal` folder. No separate Python or Rust installation required.
-- **[Source ZIP](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/easy-windows-setup.zip)** · Option 2 opens the download page for missing Python 3 or Rust tools. Install them with Windows C++ build tools as needed, then reopen **Start.cmd**. Press Enter to allow local dependency setup. It installs hidapi in `.setup-env` and builds the pinned sinowisp source unless you already supplied the executable beside setup or on PATH. The first build needs internet and may take several minutes.
+- **[Source ZIP](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/archive/refs/heads/main.zip)** · Option 2 opens the download page for missing Python 3 or Rust tools. Install them with Windows C++ build tools as needed, then reopen **Start.cmd**. Press Enter to allow local dependency setup. It installs hidapi in `.setup-env` and builds the pinned sinowisp source unless you already supplied the executable beside setup or on PATH. The first build needs internet and may take several minutes.
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
