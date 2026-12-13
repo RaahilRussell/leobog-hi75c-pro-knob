@@ -78,12 +78,47 @@ def preflight():
         device.close()
     check(connected() == identity, 'Keyboard changed during check.')
     print('PASS USB layout and control interface access')
-    print('Preliminary checks passed. Confirm the Hi75C Pro label yourself.')
-    print('Firmware is still unknown. Run Setup.cmd and choose backup before installing.')
+    return identity
+
+def verified_backup(identity):
+    print('Do not unplug the keyboard during the restarts.')
+    folder=ROOT/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    folder.mkdir(parents=True)
+    print('Keep this folder:',folder)
+    first=folder/'before.bin'
+    print('[Restart 1] Backup read. Keyboard will restart.',flush=True)
+    isp('read',first,identity)
+    before=first.read_bytes()
+    mode=identify(before)
+    second=folder/'verified.bin'
+    print('[Restart 2] Confirm backup. Keyboard will restart.',flush=True)
+    isp('read',second,identity)
+    check(before==second.read_bytes()==first.read_bytes(),'Reads differ. No flash.')
+    print('Verified full backup SHA-256',sha256(before).hexdigest())
+    return folder,before,mode
+
+def check_firmware():
+    identity = preflight()
+    print('Confirm the physical label says Hi75C Pro. Close lighting apps.')
+    print('Two firmware reads, two keyboard restarts. No firmware writes.')
+    print('Keep USB connected and the PC awake. Stop if unsure.')
+    if input('Type READ to continue or press Enter to cancel: ').strip() != 'READ':
+        raise RuntimeError('Check canceled. Firmware compatibility unknown.')
+    folder, _, mode = verified_backup(identity)
+    print('PASS Both 65536-byte reads and saved backups match.')
+    print('PASS Recognized bootloader and fixed data regions.')
+    print('Keep the entire backup folder:', folder)
+    if mode == PATCHED:
+        print('Already running this patch. Open Hi75C.exe. Skip installation.')
+    elif mode == STOCK:
+        print('Compatible for installation. Recognized stock firmware.')
+        print('Open Setup.cmd and choose install. Firmware updates still carry risk.')
+    else:
+        raise RuntimeError('Unsupported firmware.')
 
 def dispatch(args):
     if args == ['--check']:
-        preflight()
+        check_firmware()
     elif not args:
         main()
     else:
@@ -100,20 +135,9 @@ def main():
     if choice not in ('backup','install','revert'):
         return
     identity=connected()
-    print('Do not unplug the keyboard during the restarts.')
-    folder=ROOT/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    folder.mkdir(parents=True)
-    print('Keep this folder:',folder)
+    folder,before,mode=verified_backup(identity)
     first=folder/'before.bin'
-    print('[Restart 1] Backup read. Keyboard will restart.',flush=True)
-    isp('read',first,identity)
-    before=first.read_bytes()
-    mode=identify(before)
     second=folder/'verified.bin'
-    print('[Restart 2] Confirm backup. Keyboard will restart.',flush=True)
-    isp('read',second,identity)
-    check(before==second.read_bytes(),'Reads differ. No flash.')
-    print('Verified full backup SHA-256',sha256(before).hexdigest())
     if choice=='backup':
         print('Recognized stock firmware.' if mode == STOCK else 'Already running this patch.')
         return

@@ -5,10 +5,10 @@
 
 Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
 
-[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-2/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
+[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-3/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
 
 > [!IMPORTANT]
-> **Run Check-Compatibility.cmd before Setup.cmd.** Extract the whole ZIP first. Look for three PASS lines. If the checker is missing or any check fails, **stop**. After it passes, choose `backup` in Setup.cmd to verify firmware before installing.
+> **Run Check-Compatibility.cmd before Setup.cmd.** Extract the whole ZIP first. Confirm the physical label, then type `READ`. Expect **two keyboard restarts** and no firmware writes. Only install after **Compatible for installation**. If the checker is missing or fails, stop.
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
@@ -21,15 +21,15 @@ Your keyboard needs a **one-time firmware update** before the sliders can contro
 
 ### 1. Check your PC and keyboard
 
-1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-2/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-3/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
 2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
 3. On 64-bit Windows 10 or 11, connect laptop power, prevent sleep and close lighting apps. Connect one wired Hi75C Pro. Open **Check-Compatibility.cmd**. If it is missing, stop and get the new ZIP.
-4. Look for three **PASS** lines. The checker tests the flasher profile, backup storage and USB access without reading firmware or restarting the keyboard. If it fails, stop. Check the extracted folder, cable and other open apps. USB identifiers alone cannot prove the model.
-5. Open **Setup.cmd** and type `backup`. This reads firmware twice and restarts the keyboard twice. Leave it connected. Save the verified backup folder separately. If you see **Already running this patch**, skip to daily use. Only continue after **Recognized stock firmware**. If a read fails or the firmware is unknown, stop and keep the backups.
+4. The first three PASS lines cover Windows, backup storage and USB access. **They do not confirm firmware compatibility.** Type `READ` to save two full firmware backups. Keep USB connected through two brief restarts. The checker compares both files and checks known SHA-256 hashes for the bootloader, fixed data and application code. It stops early on an unsupported first read.
+5. Save the entire backup folder separately. **Compatible for installation** means recognized stock firmware. **Already running this patch** means skip installation and open Hi75C.exe. For any other result, stop and keep the backups.
 
 ### 2. Install the patch once
 
-Reopen **Setup.cmd**. Installation repeats the backup checks, so expect four additional restarts. Passing the checks cannot guarantee recovery or rule out every hardware revision.
+Open **Setup.cmd**. No separate backup command is needed. Installation repeats the backup checks, so expect four additional restarts. Passing the checks cannot guarantee recovery or rule out every hardware revision.
 
 Keep the PC awake and the keyboard plugged in throughout the update.
 

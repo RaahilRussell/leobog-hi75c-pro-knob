@@ -117,6 +117,44 @@ class Firmware(unittest.TestCase):
             self.assertEqual(self.flow('install',reply)[0], ['read','read'])
 
 
+    def test_checker_read_only(self):
+        for case in ('stock','patched','cancel','bad_boot','bad_data','unknown',
+                     'short','mismatch','tamper','read_error'):
+            with self.subTest(case=case), TemporaryDirectory() as tmp:
+                calls = []
+                out = io.StringIO()
+                def fake(op,path,identity):
+                    self.assertEqual(op,'read')
+                    self.assertEqual(identity,'initial')
+                    calls.append(path)
+                    data = bytearray(self.image + bytes(4096) if case=='patched' else self.original)
+                    if case=='read_error':
+                        raise OSError()
+                    if case in ('bad_boot','bad_data','unknown'):
+                        data[{'bad_boot':61440,'bad_data':0xb000,'unknown':1}[case]] ^= 1
+                    if case=='short':
+                        data.pop()
+                    if len(calls)==2:
+                        if case=='mismatch':
+                            data[0xc600] ^= 1
+                        if case=='tamper':
+                            calls[0].write_bytes(b'changed')
+                    path.write_bytes(data)
+                with patch.multiple(app,ROOT=Path(tmp),preflight=lambda:'initial',isp=fake,
+                                    main=Mock(side_effect=AssertionError),candidate=Mock(side_effect=AssertionError)), patch(
+                        'builtins.input',return_value='' if case=='cancel' else 'READ'), patch('sys.stdout',out):
+                    if case in ('stock','patched'):
+                        app.dispatch(['--check'])
+                        self.assertEqual([p.name for p in calls],['before.bin','verified.bin'])
+                        self.assertEqual(calls[0].read_bytes(),calls[1].read_bytes())
+                    else:
+                        with self.assertRaises((RuntimeError,OSError)):
+                            app.dispatch(['--check'])
+                        self.assertEqual(len(calls),0 if case=='cancel' else 2 if case in ('tamper','mismatch') else 1)
+                self.assertEqual('Compatible for installation' in out.getvalue(), case=='stock')
+                self.assertEqual('Already running this patch' in out.getvalue(), case=='patched')
+
+
 class Compatibility(unittest.TestCase):
     def setUp(self):
         self.boards = [dict(path=b'usb#col%02d'%i, interface_number=1,
@@ -139,7 +177,7 @@ class Compatibility(unittest.TestCase):
             self.help.assert_called_once_with([str(app.EXE),'read','--help'],text=True)
 
     def test_pass(self):
-        app.dispatch(['--check'])
+        app.preflight()
         dev = self.hid.device.return_value
         dev.open_path.assert_called_once_with(b'usb#col06')
         dev.close.assert_called_once()
