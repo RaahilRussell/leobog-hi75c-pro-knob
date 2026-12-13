@@ -1,0 +1,44 @@
+name: Windows portable setup
+on:
+  push:
+    branches: [easy-windows-setup, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: karstx/sinowisp
+          ref: 80c82fb73feefac372708b5fabd4631201a160db
+          path: flasher
+          persist-credentials: false
+      - run: python -m pip install hidapi pyinstaller
+      - run: python test_setup.py
+      - run: cargo build --release --locked
+        working-directory: flasher
+      - run: python -m PyInstaller --onedir --console --name Maintenance setup_knob.py
+      - shell: pwsh
+        run: |
+          $dir = 'dist/Maintenance'
+          Copy-Item flasher/target/release/sinowisp.exe "$dir/_internal/"
+          Copy-Item flasher/LICENSE "$dir/sinowisp-LICENSE.txt"
+          Copy-Item Hi75C.exe,README.md,Start.cmd $dir
+          Set-Content "$dir/Setup.cmd" '@echo off','cd /d "%~dp0"','Maintenance.exe','pause' -Encoding ascii
+          Push-Location $dir
+          $result = 'cancel' | .\Maintenance.exe
+          if ($LASTEXITCODE -ne 0 -or "$result" -notmatch 'Enter backup') { throw "Setup smoke test failed" }
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hi75C-Windows
+          path: dist/Maintenance/
+          include-hidden-files: true
