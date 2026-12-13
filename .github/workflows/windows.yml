@@ -1,7 +1,8 @@
 name: Windows portable setup
 on:
   push:
-    branches: [easy-windows-setup, main]
+    branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,3 +43,28 @@ jobs:
           name: Hi75C-Windows
           path: dist/Maintenance/
           include-hidden-files: true
+  release:
+    needs: package
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish portable Hi75C Pro Windows preview 1')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hi75C-Windows
+          path: Hi75C-Windows
+      - name: Publish tested package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s Hi75C-Windows/_internal/sinowisp.exe
+          test -s Hi75C-Windows/Setup.cmd
+          test -s Hi75C-Windows/Hi75C.exe
+          test -s Hi75C-Windows/Maintenance.exe
+          zip -qr Hi75C-Windows.zip Hi75C-Windows
+          sha256sum Hi75C-Windows.zip > SHA256SUMS.txt
+          gh release create "windows-${GITHUB_RUN_NUMBER}" Hi75C-Windows.zip SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --title "Hi75C Pro only · Windows portable preview ${GITHUB_RUN_NUMBER}" \
+            --notes "Download Hi75C-Windows.zip below. Extract All and open Setup.cmd. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."
