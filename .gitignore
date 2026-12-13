@@ -1,0 +1,7 @@
+*.hex
+*.bin
+*.exe
+*.zip
+__pycache__/
+.venv/
+Hi75C-backups/
