@@ -11,7 +11,7 @@ Adjust the four lights under your volume knob independently. Each slider control
 
 ## First time? Start here
 
-Your keyboard needs a **one-time firmware update** before the sliders can control the knob. You’ll need a Windows PC, internet access and a USB cable. The launcher handles the commands for you.
+Your keyboard needs a **one-time firmware update** before the sliders can control the knob. Connect your Hi75C Pro to your Windows PC using a USB cable. You’ll also need internet access for setup. The launcher handles the commands for you.
 
 > [!WARNING]
 > **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental and has been tested on one keyboard. The new launcher still needs Windows hardware testing.
