@@ -40,6 +40,16 @@ jobs:
           if ($LASTEXITCODE) { throw "Controller tests failed" }
           & $compiler /target:winexe /optimize+ /out:Hi75C.exe Knob.cs
           if ($LASTEXITCODE) { throw "App build failed" }
+      - name: Build and self-test the Studio app
+        shell: pwsh
+        run: ./studio/windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hi75C-Studio
+          path: |
+            Hi75C-Studio.exe
+            studio/windows/obj/selftest.txt*
       - run: cargo build --release --locked
         working-directory: flasher
       - run: python -m PyInstaller --onedir --console --name Maintenance setup_knob.py
@@ -76,6 +86,10 @@ jobs:
         with:
           name: Hi75C-Windows
           path: Hi75C-Windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hi75C-Studio
+          path: Studio
       - name: Publish tested package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,9 +102,10 @@ jobs:
           test -s Hi75C-Windows/Hi75C.exe
           test -s Hi75C-Windows/Maintenance.exe
           zip -qr Hi75C-Windows.zip Hi75C-Windows
-          sha256sum Hi75C-Windows.zip > SHA256SUMS.txt
+          mv Studio/Hi75C-Studio.exe .
+          sha256sum Hi75C-Windows.zip Hi75C-Studio.exe > SHA256SUMS.txt
           tag="windows-${GITHUB_RUN_NUMBER}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then tag=windows-preflight-3; fi
-          gh release create "$tag" Hi75C-Windows.zip SHA256SUMS.txt \
+          gh release create "$tag" Hi75C-Studio.exe Hi75C-Windows.zip SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --title "Hi75C Pro only · Windows portable preview ${GITHUB_RUN_NUMBER}" \
             --notes "Download Hi75C-Windows.zip below. Extract All and run Check-Compatibility.cmd FIRST. Confirm the Hi75C Pro label and type READ for two firmware reads and two restarts. Only install after Compatible for installation. Already patched? Skip installation. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."

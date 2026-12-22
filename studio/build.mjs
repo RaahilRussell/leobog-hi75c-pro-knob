@@ -2,7 +2,7 @@
 // --check fails if the committed files are out of date.
 import fs from 'node:fs'; import zlib from 'node:zlib';
 const r = f => fs.readFileSync(new URL('src/' + f, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const js = ['protocol.js', 'data.js', 'theme.js', 'app.js'].map(f => r(f).replace(/^export /gm, '')).join('\n');
+const js = ['protocol.js', 'data.js', 'theme.js', 'native.js', 'app.js'].map(f => r(f).replace(/^export /gm, '')).join('\n');
 const license = fs.readFileSync(new URL('../LICENSE', import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim();
 const html = r('index.html').replace('<html', () => `<!--\nHi75C Studio\n\n${license}\n-->\n<html`).replace('/*STYLE*/', () => r('style.css')).replace('/*SCRIPT*/', () => `(()=>{'use strict';\n${js}\n})();`);
 function zip(name, data) {
