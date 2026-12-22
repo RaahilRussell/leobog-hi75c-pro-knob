@@ -15,6 +15,7 @@
 <main>
   <header class="bar">
     <h2 id="title"></h2>
+    <button class="btn quiet" id="undo" hidden>Undo last save</button>
     <div id="save" role="region" aria-label="Unsaved changes" hidden>
       <span id="saveText"></span><button class="btn quiet" id="discard">Discard</button><button class="btn primary" id="commit">Save to keyboard</button>
     </div>
@@ -25,7 +26,7 @@
   <section id="panel" role="tabpanel" tabindex="-1"></section>
 </main>
 <div id="toast" role="status" hidden></div>
-<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askBody"></p><div class="row end"><button class="btn quiet" value="no">Cancel</button><button class="btn primary" value="yes" id="askYes"></button></div></form></dialog>
+<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askBody"></p><div class="row end"><button class="btn quiet" value="no" id="askNo">Cancel</button><button class="btn" value="always" id="askAlways" hidden></button><button class="btn primary" value="yes" id="askYes"></button></div></form></dialog>
 <script>/*SCRIPT*/</script>
 </body>
 </html>

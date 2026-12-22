@@ -134,7 +134,16 @@ export class Board {
         await this.send(configWrite(cfg));
         throw new Error('The keyboard did not keep the lighting. Previous settings were put back');
       }
-      return got;
+      return { before: cfg, after: got };
+    });
+  }
+  // Puts back settings exactly as they were read earlier.
+  restoreLight(cfg, colors) {
+    return this.job(async () => {
+      if (!configValid(cfg)) throw new Error('Lighting settings failed their signature check');
+      if (colors) { await this.send(paintWrite(colors)); await wait(45); }
+      await this.send(configWrite(cfg)); await wait(60);
+      if (!same(await this.config(), cfg)) throw new Error('The keyboard did not keep the lighting');
     });
   }
   live(colors) { this.colors = colors; return this.job(() => this.send(liveFrame(colors, null))); }

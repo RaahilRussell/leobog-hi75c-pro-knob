@@ -6,9 +6,10 @@ Remap keys, change the lighting and control the four lights under the volume kno
 
 | | Download | What you get | Firmware update |
 | --- | --- | --- | --- |
-| **Full keyboard app** | [**Hi75C-Studio.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip) | Keys, lighting, knob lights and themes in one page | Only for the knob lights |
-| **Knob lights only, first time** | [**Hi75C-Windows.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-20/Hi75C-Windows.zip) | Knob app plus the firmware setup | Yes, [read this first](#knob-lights-first-time-setup) |
+| **Full keyboard app** | [**Hi75C-Studio.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Studio.exe) | Windows app for keys, lighting, knob lights and themes | Only for the knob lights |
+| **Knob lights only, first time** | [**Hi75C-Windows.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Windows.zip) | Knob app plus the firmware setup | Yes, [read this first](#knob-lights-first-time-setup) |
 | **Knob lights only, already patched** | [**Hi75C.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe) | Just the four sliders for Windows | Already done |
+| **Full keyboard app, Mac or Linux** | [**Hi75C-Studio.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip) | The same app as a page for desktop Chrome or Edge | Only for the knob lights |
 
 > [!CAUTION]
 > **LEOBOG Hi75C Pro ONLY.** Check the label on your keyboard first. If it says **Hi75**, **Hi75C** without **Pro**, or anything else, stop. Installing the wrong firmware can permanently disable your keyboard.
@@ -25,15 +26,19 @@ Remap keys, change the lighting and control the four lights under the volume kno
 
 ### Start
 
-1. Download [Hi75C-Studio.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip), extract it and open **Hi75C-Studio.html** in desktop Chrome or Edge. There is nothing to install.
-2. Connect the keyboard by USB cable, close the LEOBOG software and click **Connect**.
+1. Download [Hi75C-Studio.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Studio.exe) and open it on 64-bit Windows 10 or 11. There is nothing to install. The app is unsigned, so Windows may show a warning. Choose **More info → Run anyway** if you trust this download.
+2. Close the LEOBOG software and plug the keyboard in by USB. Studio connects by itself.
 3. Open **Backup** and download a copy before changing anything.
 4. Make a change, then click **Save to keyboard**.
 
 > [!NOTE]
 > **Studio is a preview.** It passes tests against a simulated keyboard but still needs testing on real hardware. Some effect names may not match yours. Wireless, macros, sleep and debounce settings are not included.
 
-Studio checks the model before saving, reads every save back and tries to restore the previous settings if they don't match. It never writes firmware. If remapped keys do nothing, press Fn + W to leave Mac mode. To factory reset the keyboard, hold Fn + Esc for 3 seconds.
+**Undo last save** puts back your previous keys and lighting until you unplug the keyboard or close the app. Studio also reads every save back and tries to restore the old settings if they don't match. It never writes firmware.
+
+If Studio doesn't recognize your keyboard, it asks whether you're sure. You can continue once, stop it asking, or just look around. Turn the question back on under **Backup**.
+
+If remapped keys do nothing, press Fn + W to leave Mac mode. To factory reset the keyboard, hold Fn + Esc for 3 seconds. On a Mac or Linux, extract Hi75C-Studio.zip, open the page in Chrome or Edge and click **Connect**. Linux may also need permission to access the USB device.
 
 ## Knob lights only
 
@@ -53,7 +58,7 @@ Your keyboard needs a **one-time firmware update** before the sliders can contro
 
 ### 1. Check your PC and keyboard
 
-1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-20/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
 2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
 3. On 64-bit Windows 10 or 11, connect laptop power, prevent sleep and close lighting apps. Connect one wired Hi75C Pro. Open **Check-Compatibility.cmd**. If it is missing, stop and get the new ZIP.
 4. The first three PASS lines cover Windows, backup storage and USB access. **They do not confirm firmware compatibility.** Type `READ` to save two full firmware backups. Keep USB connected through two brief restarts. The checker compares both files and checks known SHA-256 hashes for the bootloader, fixed data and application code. It stops early on an unsupported first read.
@@ -122,7 +127,7 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 - **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The launcher automates this build when it cannot find the executable. Setup checks for the device profile, but does not verify which flasher build you supply.
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
-- **Hi75C Studio** · Source is in [studio](studio). It has no dependencies. Run `node build.mjs` there to rebuild the page and ZIP, `npm test` for protocol and contrast tests, or `python test/ui.py` for browser tests with Playwright.
+- **Hi75C Studio** · Source is in [studio](studio). It has no dependencies. Run `node build.mjs` there to rebuild the page and ZIP, `npm test` for protocol and contrast tests, or `python test/ui.py` for browser tests with Playwright. On Windows, `studio/windows/build.ps1` builds and self-tests the app.
 - **Studio and the knob patch** · The patch reads its levels from the last USB report, using LED slots 29, 41 and 47, which have no key above them. Any other report overwrites them, so Studio resends the levels after every read, save or live color update.
 - **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
 
@@ -130,4 +135,4 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 
 ## License
 
-[MIT](LICENSE) © 2026 Raahil Russell. It covers the code in this repository. It does not cover LEOBOG's firmware, which is not included. This is an unofficial project, not affiliated with or endorsed by LEOBOG.
+[MIT](LICENSE) © 2026 Raahil Russell. It covers the code in this repository. Licenses for bundled components come with each download, and in Studio under **Backup → Licenses**. The MIT license does not cover LEOBOG's firmware, which is not included. This is an unofficial project, not affiliated with or endorsed by LEOBOG.

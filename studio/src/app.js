@@ -1,3 +1,4 @@
+const hidApi = host ? nativeHid(host) : navigator.hid;
 const $ = id => document.getElementById(id);
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -15,7 +16,9 @@ let lightSaved = { effect: 11, bright: 3, speed: 1, color: 2 }, light = { ...lig
 let paintSaved = store.get('paint', null) || Array(126).fill(null), paint = paintSaved.slice();
 let brush = [70, 120, 255], live = false;
 let knob = { levels: [90, 60, 0, 0], master: 100, on: false, patched: false, ...store.get('knob', {}), on: false };
-let first = store.get('first', null);
+let first = store.get('first', null), undo = null, checking = false;
+let trusted = store.get('trusted', []); if (!Array.isArray(trusted)) trusted = [];
+const code = () => '0x' + (model ?? 0).toString(16);
 let setups = store.get('setups', []); if (!Array.isArray(setups)) setups = [];
 
 const rec = (t, i) => [...t.slice(i * 4, i * 4 + 4)];
@@ -26,7 +29,7 @@ const lightDirty = () => JSON.stringify(light) !== JSON.stringify(lightSaved) ||
 function applyLook() {
   for (const [k, v] of Object.entries(tokens(look))) document.documentElement.style.setProperty('--' + k, v);
   document.documentElement.style.setProperty('--huebar', `linear-gradient(90deg,${Array.from({ length: 13 }, (_, i) => `rgb(${oklch(.72, .12, i * 30).join(' ')})`).join()})`);
-  store.set('look', look);
+  store.set('look', look); if (host) hidApi.call('look', '', hex(tokens(look).sunk.match(/\d+/g).map(Number)) + (look.light ? '1' : '0'));
 }
 
 /* ---------- board ---------- */
@@ -213,7 +216,7 @@ const PANELS = {
     const power = toggle('Control the knob lights from here', knob.on, async (v, box) => {
       if (!v) { knob.on = false; if (board) await board.releaseKnob().catch(fail); say('The keyboard is running the knob lights again'); return; }
       box.checked = false; if (!board) return say('Connect the keyboard first');
-      if (!allowed) return say('Confirm the keyboard model first, under Backup');
+      if (!await checkModel()) return;
       if (!knob.patched && !await ask('Is your knob patch installed?', 'This needs the firmware from your leobog-hi75c-pro-knob project. On stock firmware it would blank the key lights until you reconnect.', 'Yes, it’s installed')) return;
       knob.patched = true; knob.on = true; store.set('knob', knob); pushKnob(); render();
     });
@@ -241,8 +244,10 @@ const PANELS = {
     setups.forEach(s => { const r = el(`<div class="setup"><i></i><span>${esc(s.name)}</span></div>`), use = btn('Load', () => { try { restore(JSON.stringify(s.data)); say(`Loaded “${s.name}”. Save to put it on the keyboard`); } catch (e) { say(e.message); } }), del = btn('Delete', async () => { if (!await ask(`Delete “${s.name}”?`, 'This removes it from this browser. Your keyboard doesn’t change.', 'Delete')) return; setups = setups.filter(x => x !== s); store.set('setups', setups); render(); }, 'quiet');
       use.setAttribute('aria-label', 'Load ' + s.name); del.setAttribute('aria-label', 'Delete ' + s.name); r.firstChild.style.background = tokens(s.data.look).accent; r.append(use, del); list.append(r); });
     const saves = group(el('<h2>Setups</h2>'), el('<p class="note">Keep a few versions of your keys, lighting and look, and switch between them. They stay in this browser.</p>'), row(name, btn('Save current setup', keep)), setups.length ? list : null);
-    const st = group(el('<h2>Keyboard</h2>'), el(`<p class="note">${board ? model === MODEL ? 'Connected and confirmed as a Hi75C Pro.' : 'Connected, but it did not identify itself as a Hi75C Pro. Saving is off until you confirm the label underneath says Hi75C Pro.' : 'Not connected. Plug in the USB cable, close the LEOBOG software, then connect. It needs desktop Chrome or Edge.'}</p>`));
-    if (board && !allowed) st.append(row(btn('The label says Hi75C Pro', async () => { if (await ask('Allow saving to this keyboard?', 'Only continue if the label says Hi75C Pro. Other models store their keys differently.', 'Allow saving')) { allowed = true; render(); } })));
+    const st = group(el('<h2>Keyboard</h2>'), el(`<p class="note">${board ? model === MODEL ? 'Connected and confirmed as a Hi75C Pro.' : `Connected, but it answered with model code ${code()}, which isn’t the Hi75C Pro’s. ${allowed ? 'You chose to continue anyway.' : 'You can look around. We’ll ask again before saving.'}` : 'Not connected. Plug in the USB cable, close the LEOBOG software, then connect.' + (host ? '' : ' It needs desktop Chrome or Edge.')}</p>`));
+    if (board && !allowed) st.append(row(btn('Continue with this keyboard', checkModel)));
+    if (trusted.length || board && allowed && model !== MODEL) st.append(row(btn('Turn the model check back on', () => { trusted = []; store.set('trusted', trusted); if (board && model !== MODEL) { allowed = false; if (knob.on) { knob.on = false; board.releaseKnob().catch(() => {}); } live = false; } render(); say('We’ll ask again if the model doesn’t match'); }, 'quiet')));
+    if (host) st.append(row(btn('Licenses', async () => { const t = await hidApi.call('licenses'); ask('Licenses', t, 'Close', '', null); }, 'quiet')));
     st.append(el('<p class="note">If the keyboard ever misbehaves, hold Fn + Esc for 3 seconds. That resets it to factory settings without this app.</p>'));
     if (board) st.append(row(btn('Copy keyboard report', report)), el('<p class="note">A report lists the model code, settings and changed keys. It only reads from the keyboard. Paste it into an issue on GitHub if something doesn’t match.</p>'));
     wrap.append(saves, kb, st); return wrap;
@@ -255,18 +260,37 @@ function paintLook() { for (const [i, x, y, w] of LAYOUT) if (i !== 84) { const 
 function renderSave() {
   const n = keyDiff(), l = lightDirty(), p = []; if (n) p.push(n === 1 ? '1 key' : n + ' keys'); if (l) p.push('lighting');
   $('save').hidden = !p.length; const s = p.join(' and '); $('saveText').textContent = s ? s[0].toUpperCase() + s.slice(1) + ' changed' : '';
-  $('commit').textContent = board ? busy ? 'Saving…' : 'Save to keyboard' : 'Connect to save'; $('commit').disabled = busy; $('discard').disabled = busy;
+  $('commit').textContent = board ? busy ? 'Saving…' : 'Save to keyboard' : 'Connect to save'; $('commit').disabled = busy; $('discard').disabled = busy; $('undo').hidden = !undo || !board || !!p.length; $('undo').disabled = busy;
+  const dirty = !!(board && p.length); if (host && dirty !== renderSave.dirty) { renderSave.dirty = dirty; hidApi.call('dirty', '', dirty ? '1' : ''); }
   if (keyEls.size && view === 'Keys') for (const [i] of LAYOUT) keyEls.get(i).classList.toggle('changed', rec(work[layer], i).join() !== rec(saved[layer], i).join());
 }
 function renderConn() { $('connText').textContent = busy ? 'Working…' : board ? model === MODEL ? 'Hi75C Pro connected' : 'Unconfirmed keyboard' : 'No keyboard connected'; $('connect').textContent = board ? 'Disconnect' : 'Connect'; $('connect').className = 'btn' + (board ? ' quiet' : ' primary'); $('connect').disabled = busy; }
+// A suggestion, not a wall: continue once, stop asking for this model, or leave it read-only.
+async function checkModel() {
+  if (allowed) return true; if (checking) return false; checking = true;
+  const a = await ask('Hey, we don’t think this is a Hi75C Pro. Are you sure?', `It answered with model code ${code()} instead of 0xa3. If the label underneath says Hi75C Pro, go ahead. Other models can store keys differently, so download a backup first.`, 'Continue', 'Don’t ask again', 'Not now');
+  checking = false; if (!board || a === 'no') { render(); return false; }
+  if (a === 'always') { trusted = [...new Set([...trusted, model])]; store.set('trusted', trusted); }
+  allowed = true; if (!first) { first = saved.map(hex); store.set('first', first); } render(); return true;
+}
+$('undo').onclick = async () => {
+  if (!undo || busy) return; if (!board) return say('Connect the keyboard to undo the last save');
+  busy = true; render(); const u = undo;
+  try {
+    if (u.keys) { const next = u.keys.map(t => t.slice()); await board.saveKeys(saved, next); saved = next; work = next.map(t => t.slice()); u.keys = null; }
+    if (u.config) { await board.restoreLight(u.config, u.paint); config = u.config; lightSaved = readLight(config); light = { ...lightSaved }; if (u.paint) { paintSaved = u.paint; paint = u.paint.slice(); store.set('paint', u.paint); } }
+    undo = null; say('Your previous settings are back on the keyboard');
+  } catch (e) { fail(e); }
+  busy = false; if (sel !== null) chord = startChord(); render();
+};
 $('discard').onclick = () => { work = saved.map(t => t.slice()); light = { ...lightSaved }; paint = paintSaved.slice(); if (sel !== null) chord = startChord(); pushLive(); render(); };
 $('commit').onclick = async () => {
-  if (!board) return connect(); if (!allowed) { go('Backup'); return say('Confirm the keyboard model before saving'); }
+  if (!board) return connect(); if (!await checkModel()) return;
   if (!fnOK && !same(work[1], saved[1])) return say('This keyboard has no separate Fn layer to save to');
-  busy = true; renderSave(); renderConn(); const done = [];
+  busy = true; renderSave(); renderConn(); const done = [], back = {};
   try {
-    if (keyDiff()) { const next = work.map(t => t.slice()); await board.saveKeys(saved, next); saved = next; done.push('Keys'); }
-    if (lightDirty()) { const next = { ...light }, colors = paint.slice(); await board.saveLight(next, colors); lightSaved = next; if (next.effect === 18) { paintSaved = colors; store.set('paint', colors); } done.push('lighting'); }
+    if (keyDiff()) { const next = work.map(t => t.slice()); await board.saveKeys(saved, next); back.keys = saved; undo = back; saved = next; done.push('Keys'); }
+    if (lightDirty()) { const next = { ...light }, colors = paint.slice(); const r = await board.saveLight(next, colors); back.config = r.before; back.paint = next.effect === 18 && store.get('paint', null); undo = back; config = r.after; lightSaved = next; if (next.effect === 18) { paintSaved = colors; store.set('paint', colors); } done.push('lighting'); }
     say('Saved and checked');
   } catch (e) { say((done.length ? done.join(' and ') + ' saved. ' : '') + e.message, 9000); }
   busy = false; render();
@@ -313,31 +337,33 @@ async function open(d) {
     if (!d.opened) await d.open();
     const b = new Board(d), s = await b.load();
     const pending = work, was = saved;
-    hid = d; board = b; model = s.model; allowed = model === MODEL; fnOK = s.fnReadable; saved = s.layers; config = s.config;
+    hid = d; board = b; model = s.model; allowed = model === MODEL || trusted.includes(model); undo = null; fnOK = s.fnReadable; saved = s.layers; config = s.config;
     // Carry edits made before connecting over to the keys the keyboard really has.
     work = saved.map((t, l) => { const n = t.slice(); for (const [i] of LAYOUT) if (rec(pending[l], i).join() !== rec(was[l], i).join()) n.set(rec(pending[l], i), i * 4); return n; });
     const edited = lightDirty();
     if (configValid(config)) { lightSaved = readLight(config); if (!edited) light = { ...lightSaved }; }
     if (!first && allowed) { first = saved.map(hex); store.set('first', first); }
-    say(allowed ? 'Connected' : 'Connected, but the model needs confirming under Backup'); 
+    say('Connected');
   } catch (e) { try { await d.close(); } catch {} say(e.message + '. Close the LEOBOG software, replug the cable and try again', 9000); }
-  busy = false; render();
+  busy = false; render(); if (board && !allowed) checkModel();
 }
 async function connect() {
   if (board) { if (knob.on) await board.releaseKnob().catch(() => {}); const d = hid; drop(); await d.close().catch(() => {}); return; }
-  if (!navigator.hid) return say('Open this file in Chrome or Edge on a computer to connect', 7000);
+  if (!hidApi) return say('Open this file in Chrome or Edge on a computer to connect', 7000);
   try {
-    const got = (await navigator.hid.requestDevice({ filters: [{ vendorId: 0x258a, productId: 0x010c, usagePage: 0xff00 }] })).filter(okDevice);
-    if (!got.length) return say('No keyboard chosen. Use the USB cable, not the wireless receiver'); await open(got[0]);
+    const got = (await hidApi.requestDevice({ filters: [{ vendorId: 0x258a, productId: 0x010c, usagePage: 0xff00 }] })).filter(okDevice);
+    if (!got.length) return say(host ? 'No Hi75C Pro found. Plug in the USB cable, not the wireless receiver' : 'No keyboard chosen. Use the USB cable, not the wireless receiver'); await open(got[0]);
   } catch (e) { fail(e); }
 }
 function drop() { board = hid = null; allowed = false; model = null; knob.on = false; live = false; render(); }
 $('connect').onclick = connect;
-navigator.hid?.addEventListener?.('disconnect', e => { if (e.device === hid) { drop(); say('Keyboard unplugged. Your unsaved changes are still here'); } });
-navigator.hid?.getDevices?.().then(l => { const d = l.filter(d => d.vendorId === 0x258a && d.productId === 0x010c && okDevice(d)); if (d.length === 1 && !board) open(d[0]); }).catch(() => {});
+hidApi?.addEventListener?.('disconnect', e => { if (e.device === hid) { undo = null; drop(); say('Keyboard unplugged. Your unsaved changes are still here'); } });
+const auto = () => hidApi?.getDevices?.().then(l => { const d = l.filter(d => d.vendorId === 0x258a && d.productId === 0x010c && okDevice(d)); if (d.length === 1 && !board && !busy) open(d[0]); }).catch(() => {});
+auto(); hidApi?.addEventListener?.('connect', () => setTimeout(auto, 600));
 
 let toastTimer; function say(t, ms = 4200) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, ms); }
-function ask(title, body, yes) { $('askTitle').textContent = title; $('askBody').textContent = body; $('askYes').textContent = yes; const d = $('ask'); d.returnValue = 'no'; d.showModal(); return new Promise(r => d.onclose = () => r(d.returnValue === 'yes')); }
+// Without `always` this answers true or false. With it, 'yes', 'always' or 'no'.
+function ask(title, body, yes, always = '', no = 'Cancel') { $('askTitle').textContent = title; $('askBody').textContent = body; $('askYes').textContent = yes; $('askAlways').textContent = always; $('askAlways').hidden = !always; $('askNo').hidden = no === null; $('askNo').textContent = no || ''; const d = $('ask'); d.returnValue = 'no'; d.showModal(); $('askYes').focus(); return new Promise(r => d.onclose = () => { const v = d.returnValue || 'no'; r(always ? v : v === 'yes'); }); }
 
 addEventListener('keydown', e => {
   const i = byCode.get(e.code); if (i !== undefined) { keyEls.get(i).classList.add('down'); if (!e.repeat) pressed.set(i, performance.now()); }
@@ -345,6 +371,7 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => keyEls.get(byCode.get(e.code))?.classList.remove('down'), true);
 addEventListener('blur', () => keyEls.forEach(k => k.classList.remove('down')));
-addEventListener('beforeunload', e => { if (board && (keyDiff() || lightDirty())) e.preventDefault(); });
+if (!host) addEventListener('beforeunload', e => { if (board && (keyDiff() || lightDirty())) e.preventDefault(); });
 
 buildBoard(); applyLook(); render(); requestAnimationFrame(frame);
+if (host) hidApi.call('ready', '', String(keyEls.size));
