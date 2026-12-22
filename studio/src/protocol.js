@@ -52,7 +52,8 @@ export function parseReply(bytes, cmd, length) {
   if (out.length !== length) throw new Error('Short reply from the keyboard');
   return out;
 }
-export function parseModel(bytes) { return bytes[(bytes[0] === REPORT ? 1 : 0) + 12]; }
+// Where the code sits in this reply varies, so accept it anywhere in the opening bytes.
+export function parseModel(bytes) { const b = bytes.slice(bytes[0] === REPORT ? 1 : 0); return b.slice(7, 24).includes(MODEL) ? MODEL : b[12]; }
 
 const BRIGHT = [0, 2, 5, 7, 9];
 const slot = effect => 58 + (effect - 1) * 2;
@@ -94,10 +95,10 @@ export class Board {
   load() {
     return this.job(async () => {
       await this.ask(modelQuery());
-      const model = parseModel(await this.ask(modelQuery()));
+      const reply = await this.ask(modelQuery()), model = parseModel(reply);
       const layers = [await this.table(0), await this.table(1)], config = await this.config();
       if (!looksLikeKeymap(layers[0])) throw new Error('The key table came back unreadable');
-      return { model, layers, config, fnReadable: looksLikeKeymap(layers[1]) && !same(layers[0], layers[1]) };
+      return { model, reply: reply.slice(0, 32), layers, config, fnReadable: looksLikeKeymap(layers[1]) && !same(layers[0], layers[1]) };
     });
   }
   // before = what the app last read. next = what it wants. Reads both layers back and undoes on any surprise.

@@ -209,7 +209,8 @@ function parseReply(bytes, cmd, length) {
   if (out.length !== length) throw new Error('Short reply from the keyboard');
   return out;
 }
-function parseModel(bytes) { return bytes[(bytes[0] === REPORT ? 1 : 0) + 12]; }
+// Where the code sits in this reply varies, so accept it anywhere in the opening bytes.
+function parseModel(bytes) { const b = bytes.slice(bytes[0] === REPORT ? 1 : 0); return b.slice(7, 24).includes(MODEL) ? MODEL : b[12]; }
 
 const BRIGHT = [0, 2, 5, 7, 9];
 const slot = effect => 58 + (effect - 1) * 2;
@@ -251,10 +252,10 @@ class Board {
   load() {
     return this.job(async () => {
       await this.ask(modelQuery());
-      const model = parseModel(await this.ask(modelQuery()));
+      const reply = await this.ask(modelQuery()), model = parseModel(reply);
       const layers = [await this.table(0), await this.table(1)], config = await this.config();
       if (!looksLikeKeymap(layers[0])) throw new Error('The key table came back unreadable');
-      return { model, layers, config, fnReadable: looksLikeKeymap(layers[1]) && !same(layers[0], layers[1]) };
+      return { model, reply: reply.slice(0, 32), layers, config, fnReadable: looksLikeKeymap(layers[1]) && !same(layers[0], layers[1]) };
     });
   }
   // before = what the app last read. next = what it wants. Reads both layers back and undoes on any surprise.
@@ -363,6 +364,13 @@ function defaultLayers() {
   return [base, fn];
 }
 
+// The key matrix identifies the board better than its model code. Fn sits at 59 on the Hi75C Pro,
+// and even a heavily remapped board keeps most keys where they started.
+function layoutMatches(table) {
+  const stock = defaultLayers()[0], at = (t, i) => t.slice(i * 4, i * 4 + 4).join();
+  return table[59 * 4] === 13 && LAYOUT.filter(([i]) => at(table, i) === at(stock, i)).length >= 50;
+}
+
 // Every color in the app comes from these six numbers.
 const LOOKS = {
   Midnight: { light:false, hue:262, color:70, dark:62, contrast:50, glow:70 },
@@ -440,7 +448,7 @@ const toHex = c => '#' + hex(c), fromHex = h => [...bytes(h.slice(1))];
 const stock = defaultLayers();
 let look = { ...LOOKS.Midnight, name: 'Midnight', ...store.get('look', {}) };
 let view = 'Keys', layer = 0, sel = null, capture = false, query = '', chord = 0;
-let board = null, hid = null, busy = false, allowed = false, model = null, fnOK = true;
+let board = null, hid = null, busy = false, allowed = false, model = null, known = false, fnOK = true;
 let saved = stock.map(t => t.slice()), work = stock.map(t => t.slice()), config = null;
 let lightSaved = { effect: 11, bright: 3, speed: 1, color: 2 }, light = { ...lightSaved };
 let paintSaved = store.get('paint', null) || Array(126).fill(null), paint = paintSaved.slice();
@@ -674,9 +682,9 @@ const PANELS = {
     setups.forEach(s => { const r = el(`<div class="setup"><i></i><span>${esc(s.name)}</span></div>`), use = btn('Load', () => { try { restore(JSON.stringify(s.data)); say(`Loaded “${s.name}”. Save to put it on the keyboard`); } catch (e) { say(e.message); } }), del = btn('Delete', async () => { if (!await ask(`Delete “${s.name}”?`, 'This removes it from this browser. Your keyboard doesn’t change.', 'Delete')) return; setups = setups.filter(x => x !== s); store.set('setups', setups); render(); }, 'quiet');
       use.setAttribute('aria-label', 'Load ' + s.name); del.setAttribute('aria-label', 'Delete ' + s.name); r.firstChild.style.background = tokens(s.data.look).accent; r.append(use, del); list.append(r); });
     const saves = group(el('<h2>Setups</h2>'), el('<p class="note">Keep a few versions of your keys, lighting and look, and switch between them. They stay in this browser.</p>'), row(name, btn('Save current setup', keep)), setups.length ? list : null);
-    const st = group(el('<h2>Keyboard</h2>'), el(`<p class="note">${board ? model === MODEL ? 'Connected and confirmed as a Hi75C Pro.' : `Connected, but it answered with model code ${code()}, which isn’t the Hi75C Pro’s. ${allowed ? 'You chose to continue anyway.' : 'You can look around. We’ll ask again before saving.'}` : 'Not connected. Plug in the USB cable, close the LEOBOG software, then connect.' + (host ? '' : ' It needs desktop Chrome or Edge.')}</p>`));
+    const st = group(el('<h2>Keyboard</h2>'), el(`<p class="note">${board ? known ? 'Connected and confirmed as a Hi75C Pro.' : `Connected, but its keys aren’t arranged like a Hi75C Pro’s. ${allowed ? 'You chose to continue anyway.' : 'You can look around. We’ll ask again before saving.'}` : 'Not connected. Plug in the USB cable, close the LEOBOG software, then connect.' + (host ? '' : ' It needs desktop Chrome or Edge.')}</p>`));
     if (board && !allowed) st.append(row(btn('Continue with this keyboard', checkModel)));
-    if (trusted.length || board && allowed && model !== MODEL) st.append(row(btn('Turn the model check back on', () => { trusted = []; store.set('trusted', trusted); if (board && model !== MODEL) { allowed = false; if (knob.on) { knob.on = false; board.releaseKnob().catch(() => {}); } live = false; } render(); say('We’ll ask again if the model doesn’t match'); }, 'quiet')));
+    if (trusted.length || board && allowed && !known) st.append(row(btn('Turn the model check back on', () => { trusted = []; store.set('trusted', trusted); if (board && !known) { allowed = false; if (knob.on) { knob.on = false; board.releaseKnob().catch(() => {}); } live = false; } render(); say('We’ll ask again if the model doesn’t match'); }, 'quiet')));
     if (host) st.append(row(btn('Licenses', async () => { const t = await hidApi.call('licenses'); ask('Licenses', t, 'Close', '', null); }, 'quiet')));
     st.append(el('<p class="note">If the keyboard ever misbehaves, hold Fn + Esc for 3 seconds. That resets it to factory settings without this app.</p>'));
     if (board) st.append(row(btn('Copy keyboard report', report)), el('<p class="note">A report lists the model code, settings and changed keys. It only reads from the keyboard. Paste it into an issue on GitHub if something doesn’t match.</p>'));
@@ -694,11 +702,11 @@ function renderSave() {
   const dirty = !!(board && p.length); if (host && dirty !== renderSave.dirty) { renderSave.dirty = dirty; hidApi.call('dirty', '', dirty ? '1' : ''); }
   if (keyEls.size && view === 'Keys') for (const [i] of LAYOUT) keyEls.get(i).classList.toggle('changed', rec(work[layer], i).join() !== rec(saved[layer], i).join());
 }
-function renderConn() { $('connText').textContent = busy ? 'Working…' : board ? model === MODEL ? 'Hi75C Pro connected' : 'Unconfirmed keyboard' : 'No keyboard connected'; $('connect').textContent = board ? 'Disconnect' : 'Connect'; $('connect').className = 'btn' + (board ? ' quiet' : ' primary'); $('connect').disabled = busy; }
+function renderConn() { $('connText').textContent = busy ? 'Working…' : board ? known ? 'Hi75C Pro connected' : 'Unconfirmed keyboard' : 'No keyboard connected'; $('connect').textContent = board ? 'Disconnect' : 'Connect'; $('connect').className = 'btn' + (board ? ' quiet' : ' primary'); $('connect').disabled = busy; }
 // A suggestion, not a wall: continue once, stop asking for this model, or leave it read-only.
 async function checkModel() {
   if (allowed) return true; if (checking) return false; checking = true;
-  const a = await ask('Hey, we don’t think this is a Hi75C Pro. Are you sure?', `It answered with model code ${code()} instead of 0xa3. If the label underneath says Hi75C Pro, go ahead. Other models can store keys differently, so download a backup first.`, 'Continue', 'Don’t ask again', 'Not now');
+  const a = await ask('Hey, we don’t think this is a Hi75C Pro. Are you sure?', `Its keys aren’t arranged like a Hi75C Pro’s (model code ${code()}). If the label underneath says Hi75C Pro, go ahead. Other models can store keys differently, so download a backup first.`, 'Continue', 'Don’t ask again', 'Not now');
   checking = false; if (!board || a === 'no') { render(); return false; }
   if (a === 'always') { trusted = [...new Set([...trusted, model])]; store.set('trusted', trusted); }
   allowed = true; if (!first) { first = saved.map(hex); store.set('first', first); } render(); return true;
@@ -731,7 +739,7 @@ async function report() {
   try {
     const s = await board.load(), changed = LAYOUT.flatMap(([i, , , , label]) => [0, 1].filter(l => rec(s.layers[l], i).join() !== rec(stock[l], i).join()).map(l => `${l ? 'Fn + ' : ''}${label} #${i} ${hex(rec(s.layers[l], i))}`));
     const l = readLight(s.config);
-    text = ['Hi75C Studio report', `Model code 0x${(s.model ?? 0).toString(16)}`, `Separate Fn layer ${s.fnReadable ? 'yes' : 'no'}`, `Effect ${s.config[10]}, painted flag ${s.config[9]}, brightness ${l.bright}, speed ${l.speed}, color ${l.color}`, `Settings ${hex(s.config)}`, `Keys that differ from the app’s defaults (${changed.length})`, ...changed, `Browser ${navigator.userAgent}`].join('\n');
+    text = ['Hi75C Studio report', `Model code 0x${(s.model ?? 0).toString(16)}, layout ${layoutMatches(s.layers[0]) ? 'matches' : 'differs'}`, `Model reply ${hex(s.reply)}`, `Separate Fn layer ${s.fnReadable ? 'yes' : 'no'}`, `Effect ${s.config[10]}, painted flag ${s.config[9]}, brightness ${l.bright}, speed ${l.speed}, color ${l.color}`, `Settings ${hex(s.config)}`, `Keys that differ from the app’s defaults (${changed.length})`, ...changed, `Browser ${navigator.userAgent}`].join('\n');
     await navigator.clipboard.writeText(text); say('Report copied');
   } catch (e) { if (text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'hi75c-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Report downloaded'); } else fail(e); }
   busy = false; render();
@@ -767,7 +775,7 @@ async function open(d) {
     if (!d.opened) await d.open();
     const b = new Board(d), s = await b.load();
     const pending = work, was = saved;
-    hid = d; board = b; model = s.model; allowed = model === MODEL || trusted.includes(model); undo = null; fnOK = s.fnReadable; saved = s.layers; config = s.config;
+    hid = d; board = b; model = s.model; known = model === MODEL || layoutMatches(s.layers[0]); allowed = known || trusted.includes(model); undo = null; fnOK = s.fnReadable; saved = s.layers; config = s.config;
     // Carry edits made before connecting over to the keys the keyboard really has.
     work = saved.map((t, l) => { const n = t.slice(); for (const [i] of LAYOUT) if (rec(pending[l], i).join() !== rec(was[l], i).join()) n.set(rec(pending[l], i), i * 4); return n; });
     const edited = lightDirty();
@@ -785,7 +793,7 @@ async function connect() {
     if (!got.length) return say(host ? 'No Hi75C Pro found. Plug in the USB cable, not the wireless receiver' : 'No keyboard chosen. Use the USB cable, not the wireless receiver'); await open(got[0]);
   } catch (e) { fail(e); }
 }
-function drop() { board = hid = null; allowed = false; model = null; knob.on = false; live = false; render(); }
+function drop() { board = hid = null; allowed = known = false; model = null; knob.on = false; live = false; render(); }
 $('connect').onclick = connect;
 hidApi?.addEventListener?.('disconnect', e => { if (e.device === hid) { undo = null; drop(); say('Keyboard unplugged. Your unsaved changes are still here'); } });
 const auto = () => hidApi?.getDevices?.().then(l => { const d = l.filter(d => d.vendorId === 0x258a && d.productId === 0x010c && okDevice(d)); if (d.length === 1 && !board && !busy) open(d[0]); }).catch(() => {});

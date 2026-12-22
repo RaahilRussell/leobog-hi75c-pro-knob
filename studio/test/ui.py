@@ -45,13 +45,15 @@ with sync_playwright() as p:
     m=b.new_page(viewport={'width':390,'height':844}); m.goto(U); m.locator('.key[data-i="9"]').click(); m.wait_for_timeout(400); m.screenshot(path='/tmp/s_mobile.png')
     assert m.evaluate('document.documentElement.scrollWidth')<=390
     # different model: ask, continue once, stop asking, turn the check back on
-    w=b.new_page(viewport={'width':1280,'height':860}); w.on('pageerror',lambda e:errs.append(str(e))); w.add_init_script(INIT+'fb.model=0x11;'); w.goto(U)
+    w=b.new_page(viewport={'width':1280,'height':860}); w.on('pageerror',lambda e:errs.append(str(e))); w.add_init_script(INIT+'fb.model=0x11;fb.tables[0].set([13,0,0,0],53*4);fb.tables[0].set([0,64,0,0],59*4);window.before=fb.tables[0].slice();'); w.goto(U)
     esc=lambda pg:(pg.locator('.key[data-i="3"]').click(),pg.locator('#panel').get_by_role('button',name='Esc',exact=True).click())
     w.click('#connect'); w.wait_for_selector('#ask[open]'); w.wait_for_timeout(300); w.screenshot(path='/tmp/s_model.png'); w.click('#askNo'); esc(w); w.click('#commit'); w.wait_for_selector('#ask[open]'); assert w.evaluate('!fb.log.includes(3)')
     w.click('#askYes'); w.wait_for_selector('text=Saved and checked'); assert w.evaluate('fb.tables[0][15]')==41
-    w.click('#undo'); w.wait_for_selector('text=previous settings are back'); assert w.evaluate('fb.tables[0].every((v,i)=>v===S[0][i])')
+    w.click('#undo'); w.wait_for_selector('text=previous settings are back'); assert w.evaluate('fb.tables[0].every((v,i)=>v===before[i])')
     w.reload(); w.click('#connect'); w.wait_for_selector('#ask[open]'); w.click('#askAlways'); w.wait_for_timeout(300); w.reload(); w.click('#connect'); w.wait_for_selector('text=Unconfirmed keyboard'); w.wait_for_timeout(400); assert not w.locator('#ask[open]').count()
     w.get_by_role('tab',name='Backup').click(); w.get_by_role('button',name='Turn the model check back on').click(); w.get_by_role('button',name='Continue with this keyboard').click(); w.wait_for_selector('#ask[open]')
+    # a real Hi75C Pro with an unexpected model code and a few remapped keys is recognized without a question
+    q=b.new_page(); q.add_init_script(INIT+'fb.model=0x00;for(let i=7;i<20;i++)fb.tables[0].set([0,0,0,44],i*4);'); q.goto(U); q.click('#connect'); q.wait_for_selector('text=Hi75C Pro connected'); q.wait_for_timeout(300); assert not q.locator('#ask[open]').count()
     # the Windows app path, with a stand-in for its USB side
     HOST=INIT.split("const L={}")[0]+"""Object.defineProperty(navigator,'hid',{value:undefined});const Ls=[];window.calls=[];window.chrome={webview:{addEventListener:(t,f)=>Ls.push(f),async postMessage(m){calls.push(m.cmd);const un=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));let r=null,err;try{if(m.cmd==='list')r=['kb1'];if(m.cmd==='licenses')r='MIT License';if(m.cmd==='send'){const b=un(m.data);if(b.length!==520)throw Error('size');await fb.sendFeatureReport(b[0],b.slice(1))}if(m.cmd==='receive')r=[...new Uint8Array((await fb.receiveFeatureReport()).buffer)].map(v=>v.toString(16).toUpperCase().padStart(2,'0')).join('')}catch(e){err=e.message}window.emit(err?{n:m.n,error:err}:{n:m.n,result:r})}}};window.emit=d=>setTimeout(()=>Ls.forEach(f=>f({data:d})),1);"""
     n=b.new_page(viewport={'width':1280,'height':860}); n.on('pageerror',lambda e:errs.append(str(e))); n.add_init_script(HOST); n.goto(U); n.wait_for_selector('text=Hi75C Pro connected')

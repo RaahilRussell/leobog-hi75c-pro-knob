@@ -6,8 +6,8 @@ Remap keys, change the lighting and control the four lights under the volume kno
 
 | | Download | What you get | Firmware update |
 | --- | --- | --- | --- |
-| **Full keyboard app** | [**Hi75C-Studio.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Studio.exe) | Windows app for keys, lighting, knob lights and themes | Only for the knob lights |
-| **Knob lights only, first time** | [**Hi75C-Windows.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Windows.zip) | Knob app plus the firmware setup | Yes, [read this first](#knob-lights-first-time-setup) |
+| **Full keyboard app** | [**Hi75C-Studio.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-26/Hi75C-Studio.exe) | Windows app for keys, lighting, knob lights and themes | Only for the knob lights |
+| **Knob lights only, first time** | [**Hi75C-Windows.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-26/Hi75C-Windows.zip) | Knob app plus the firmware setup | Yes, [read this first](#knob-lights-first-time-setup) |
 | **Knob lights only, already patched** | [**Hi75C.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe) | Just the four sliders for Windows | Already done |
 | **Full keyboard app, Mac or Linux** | [**Hi75C-Studio.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip) | The same app as a page for desktop Chrome or Edge | Only for the knob lights |
 
@@ -26,13 +26,13 @@ Remap keys, change the lighting and control the four lights under the volume kno
 
 ### Start
 
-1. Download [Hi75C-Studio.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Studio.exe) and open it on 64-bit Windows 10 or 11. There is nothing to install. The app is unsigned, so Windows may show a warning. Choose **More info → Run anyway** if you trust this download.
+1. Download [Hi75C-Studio.exe](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-26/Hi75C-Studio.exe) and open it on 64-bit Windows 10 or 11. There is nothing to install. The app is unsigned, so Windows may show a warning. Choose **More info → Run anyway** if you trust this download.
 2. Close the LEOBOG software and plug the keyboard in by USB. Studio connects by itself.
 3. Open **Backup** and download a copy before changing anything.
 4. Make a change, then click **Save to keyboard**.
 
 > [!NOTE]
-> **Studio is a preview.** It passes tests against a simulated keyboard but still needs testing on real hardware. Some effect names may not match yours. Wireless, macros, sleep and debounce settings are not included.
+> Studio works over USB. Wireless, macros, sleep and debounce settings are not included. Some effect names may differ from the ones LEOBOG uses.
 
 **Undo last save** puts back your previous keys and lighting until you unplug the keyboard or close the app. Studio also reads every save back and tries to restore the old settings if they don't match. It never writes firmware.
 
@@ -58,7 +58,7 @@ Your keyboard needs a **one-time firmware update** before the sliders can contro
 
 ### 1. Check your PC and keyboard
 
-1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-24/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
+1. [Download Hi75C-Windows.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-26/Hi75C-Windows.zip). Choose this file if you see several downloads on GitHub.
 2. Right-click the ZIP in **Downloads** and choose **Extract All → Extract**. Open the **Hi75C-Windows** folder and keep everything inside together.
 3. On 64-bit Windows 10 or 11, connect laptop power, prevent sleep and close lighting apps. Connect one wired Hi75C Pro. Open **Check-Compatibility.cmd**. If it is missing, stop and get the new ZIP.
 4. The first three PASS lines cover Windows, backup storage and USB access. **They do not confirm firmware compatibility.** Type `READ` to save two full firmware backups. Keep USB connected through two brief restarts. The checker compares both files and checks known SHA-256 hashes for the bootloader, fixed data and application code. It stops early on an unsupported first read.

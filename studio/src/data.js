@@ -52,3 +52,10 @@ export function defaultLayers() {
   [[12, 0x1070], [18, 0x106f], [48, 0x10b6], [54, 0x10cd], [60, 0x10b5], [66, 0x10e2], [72, 0x10ea], [78, 0x10e9]].forEach(([i, u]) => fn.set(encode(u), i * 4));
   return [base, fn];
 }
+
+// The key matrix identifies the board better than its model code. Fn sits at 59 on the Hi75C Pro,
+// and even a heavily remapped board keeps most keys where they started.
+export function layoutMatches(table) {
+  const stock = defaultLayers()[0], at = (t, i) => t.slice(i * 4, i * 4 + 4).join();
+  return table[59 * 4] === 13 && LAYOUT.filter(([i]) => at(table, i) === at(stock, i)).length >= 50;
+}
