@@ -32,6 +32,11 @@ def collect(out, flasher):
         for f in Path(crate['manifest_path']).parent.iterdir():
             if f.is_file() and NAME.match(f.name):
                 shutil.copyfile(f, out / f"rust-{crate['name']}-{f.name}")
+    # Python for Windows bundles OpenSSL 3, which uses the unmodified Apache 2.0 text.
+    apache = (out / 'rust-cfg-if-LICENSE-APACHE').read_text(encoding='utf-8')
+    if 'Version 2.0, January 2004' not in apache:
+        raise SystemExit('Apache 2.0 text not found')
+    (out / 'OpenSSL.txt').write_text('OpenSSL (libcrypto), https://www.openssl.org\nLicensed under the Apache License 2.0:\n\n' + apache, encoding='utf-8')
     (out / 'rust-crates.txt').write_text('\n'.join(summary) + '\n', encoding='utf-8')
     print(len(list(out.iterdir())), 'license files collected')
 
