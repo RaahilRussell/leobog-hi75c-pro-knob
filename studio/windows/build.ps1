@@ -17,7 +17,7 @@ $lib = "$sdk/lib/net462"; $out = "$root/Hi75C-Studio.exe"
   "/r:$lib/Microsoft.Web.WebView2.Core.dll" "/r:$lib/Microsoft.Web.WebView2.WinForms.dll" /r:System.Web.Extensions.dll `
   "/res:$lib/Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll" "/res:$lib/Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll" `
   "/res:$sdk/runtimes/win-x64/native/WebView2Loader.dll,WebView2Loader.dll" "/res:$root/Hi75C-Studio.html,page.html" "/res:$tmp/licenses.txt,licenses.txt" `
-  "$here/Studio.cs"
+  "$here\Studio.cs"
 if ($LASTEXITCODE) { throw 'Studio build failed' }
 # Test a copy in an empty folder, so nothing beside the exe can help it start.
 $alone = "$tmp/alone"; New-Item -ItemType Directory -Force $alone | Out-Null; Copy-Item $out $alone
