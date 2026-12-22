@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hi75C Studio</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<aside class="side">
+  <h1>Hi75C Studio</h1>
+  <nav id="tabs" role="tablist" aria-label="Sections"></nav>
+  <div class="conn"><p id="connText" role="status"></p><button id="connect" class="btn primary">Connect</button></div>
+</aside>
+<main>
+  <header class="bar">
+    <h2 id="title"></h2>
+    <div id="save" role="region" aria-label="Unsaved changes" hidden>
+      <span id="saveText"></span><button class="btn quiet" id="discard">Discard</button><button class="btn primary" id="commit">Save to keyboard</button>
+    </div>
+  </header>
+  <section class="stage" aria-label="Keyboard">
+    <div id="board"><canvas id="glow" width="260" height="104" aria-hidden="true"></canvas><div id="keys"></div></div>
+  </section>
+  <section id="panel" role="tabpanel" tabindex="-1"></section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askBody"></p><div class="row end"><button class="btn quiet" value="no">Cancel</button><button class="btn primary" value="yes" id="askYes"></button></div></form></dialog>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

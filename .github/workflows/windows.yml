@@ -26,6 +26,11 @@ jobs:
       - run: python -m pip install hidapi pyinstaller
       - run: python -m unittest discover -v
       - run: node test_web.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        working-directory: studio
       - shell: pwsh
         run: |
           $compiler = "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe"

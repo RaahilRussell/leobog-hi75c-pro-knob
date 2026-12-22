@@ -1,18 +1,50 @@
-# LEOBOG Hi75C Pro · Knob lights
+# LEOBOG Hi75C Pro · Studio and knob lights
+
+**⭐ If this helps your keyboard, please star the repo at the top of the page. It helps other Hi75C Pro owners find it.**
+
+Remap keys, change the lighting and control the four lights under the volume knob. Pick the download that fits:
+
+| | Download | What you get | Firmware update |
+| --- | --- | --- | --- |
+| **Full keyboard app** | [**Hi75C-Studio.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip) | Keys, lighting, knob lights and themes in one page | Only for the knob lights |
+| **Knob lights only, first time** | [**Hi75C-Windows.zip**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-3/Hi75C-Windows.zip) | Knob app plus the firmware setup | Yes, [read this first](#knob-lights-first-time-setup) |
+| **Knob lights only, already patched** | [**Hi75C.exe**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C.exe) | Just the four sliders for Windows | Already done |
 
 > [!CAUTION]
-> **LEOBOG Hi75C Pro ONLY.** Check the model label on your keyboard before downloading. If it says **Hi75**, **Hi75C** without **Pro**, or anything else, do not run setup. If you’re unsure, stop. Installing the wrong firmware can permanently disable your keyboard.
+> **LEOBOG Hi75C Pro ONLY.** Check the label on your keyboard first. If it says **Hi75**, **Hi75C** without **Pro**, or anything else, stop. Installing the wrong firmware can permanently disable your keyboard.
 
-Adjust the four lights under your volume knob independently. Each slider controls one corner, and you can see the brightness change as you drag.
+## Hi75C Studio
 
-[**Download Hi75C-Windows.zip · Hi75C Pro only**](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/releases/download/windows-preflight-3/Hi75C-Windows.zip) · [Already installed the patch?](#daily-use)
+<img src="studio-preview.png" width="820" alt="Hi75C Studio in its blue-black theme, showing the keyboard lit in soft blue above the key painting controls">
 
-> [!IMPORTANT]
-> **Run Check-Compatibility.cmd before Setup.cmd.** Extract the whole ZIP first. Confirm the physical label, then type `READ`. Expect **two keyboard restarts** and no firmware writes. Only install after **Compatible for installation**. If the checker is missing or fails, stop.
+- **Keys** · Remap any key, the Fn layer or the knob press, including shortcuts like Ctrl + C.
+- **Lights** · Choose a built-in effect or drag across the keyboard to paint each key.
+- **Knob** · Mix the four knob lights live. Needs the firmware update below.
+- **Look** · Six themes, including blue-black, black and white, and light. Adjust the hue, color, darkness, contrast and glow, then put the same look on your keys.
+- **Backup** · Save your setup to a file and load it again later.
+
+### Start
+
+1. Download [Hi75C-Studio.zip](https://github.com/RaahilRussell/leobog-hi75c-pro-knob/raw/refs/heads/main/Hi75C-Studio.zip), extract it and open **Hi75C-Studio.html** in desktop Chrome or Edge. There is nothing to install.
+2. Connect the keyboard by USB cable, close the LEOBOG software and click **Connect**.
+3. Open **Backup** and download a copy before changing anything.
+4. Make a change, then click **Save to keyboard**.
+
+> [!NOTE]
+> **Studio is a preview.** It passes tests against a simulated keyboard but still needs testing on real hardware. Some effect names may not match yours. Wireless, macros, sleep and debounce settings are not included.
+
+Studio checks the model before saving, reads every save back and tries to restore the previous settings if they don't match. It never writes firmware. If remapped keys do nothing, press Fn + W to leave Mac mode. To factory reset the keyboard, hold Fn + Esc for 3 seconds.
+
+## Knob lights only
+
+Each slider controls one corner, and you can see the brightness change as you drag.
 
 <img src="preview.png" width="300" alt="Windows controller showing the knob from above with blue and purple at the top, green and red below, and four matching sliders">
 
-## First time? Start here
+## Knob lights: first-time setup
+
+> [!IMPORTANT]
+> **Run Check-Compatibility.cmd before Setup.cmd.** Extract the whole ZIP first. Confirm the physical label, then type `READ`. Expect **two keyboard restarts** and no firmware writes. Only install after **Compatible for installation**. If the checker is missing or fails, stop.
 
 Your keyboard needs a **one-time firmware update** before the sliders can control the knob. Connect your Hi75C Pro to your Windows PC using a USB cable. Everything you need is in the Windows ZIP. No Python, Rust or build tools to install.
 
@@ -45,7 +77,7 @@ Keep the PC awake and the keyboard plugged in throughout the update.
 
 If setup says **Already running this patch**, skip straight to the app. If it reports an error or the keyboard keeps restarting after setup closes, stop and keep your backups. Don’t repeat the update.
 
-## Daily use
+## Knob app: daily use
 
 Open **Hi75C.exe** in the extracted folder, click **Connect** and confirm that the patch is installed. Your knob immediately takes on the colors shown in the preview.
 
@@ -90,6 +122,8 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 - **Flasher** · Download [the tested sinowisp 2.0.0 source ZIP](https://github.com/karstx/sinowisp/archive/80c82fb73feefac372708b5fabd4631201a160db.zip) and extract it. With [Rust](https://rustup.rs/) installed, open PowerShell in the folder containing `Cargo.toml` and run `cargo build --release --locked`. Copy `target/release/sinowisp.exe` into the setup folder. The launcher automates this build when it cannot find the executable. Setup checks for the device profile, but does not verify which flasher build you supply.
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
+- **Hi75C Studio** · Source is in [studio](studio). It has no dependencies. Run `node build.mjs` there to rebuild the page and ZIP, `npm test` for protocol and contrast tests, or `python test/ui.py` for browser tests with Playwright.
+- **Studio and the knob patch** · The patch reads its levels from the last USB report, using LED slots 29, 41 and 47, which have no key above them. Any other report overwrites them, so Studio resends the levels after every read, save or live color update.
 - **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
 
 </details>

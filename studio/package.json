@@ -1,0 +1,6 @@
+{
+  "name": "hi75c-studio",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node build.mjs --check && node --test test/protocol.test.mjs test/theme.test.mjs" }
+}
