@@ -31,7 +31,14 @@ with sync_playwright() as p:
     for n in ['Ink','Paper','Harbor','Pine','Dusk','Midnight']:
         pg.get_by_role('radio',name=n).click(); shot('look_'+n)
     pg.get_by_role('button',name='Use this look on the keyboard').click(); tab('Lights'); shot('matched')
-    tab('Backup'); shot('backup')
+    tab('Backup')
+    pg.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.clip=t}}});fb.log.length=0")
+    pg.get_by_role('button',name='Copy keyboard report').click(); pg.wait_for_selector('text=Report copied')
+    assert pg.evaluate("clip.includes('Model code 0xa3')&&clip.includes('Caps #3 00000029')&&!fb.log.some(c=>[3,4,6].includes(c))")
+    nm=pg.get_by_label('Setup name'); nm.fill('Work <b>'); pg.get_by_role('button',name='Save current setup').click()
+    pg.click('#discard'); assert pg.locator('#save').is_hidden(); shot('backup')
+    pg.get_by_role('button',name='Load Work <b>').click(); pg.wait_for_selector('text=Lighting changed')
+    nm=pg.get_by_label('Setup name'); nm.fill('Temp'); nm.press('Enter'); pg.get_by_role('button',name='Delete Temp').click(); pg.locator('#askYes').click(); pg.wait_for_timeout(200); assert pg.locator('.setup').count()==1
     with pg.expect_download() as d: pg.get_by_role('button',name='Download backup').click()
     d.value.save_as('/tmp/bk.json'); pg.click('#discard'); pg.set_input_files('input[type=file]','/tmp/bk.json'); pg.wait_for_selector('text=Backup loaded')
     open('/tmp/bad.json','w').write('{"app":"hi75c-studio","keys":["00"]}'); pg.set_input_files('input[type=file]','/tmp/bad.json'); pg.wait_for_selector('text=damaged')

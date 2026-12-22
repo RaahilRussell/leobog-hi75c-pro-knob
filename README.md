@@ -21,7 +21,7 @@ Remap keys, change the lighting and control the four lights under the volume kno
 - **Lights** · Choose a built-in effect or drag across the keyboard to paint each key.
 - **Knob** · Mix the four knob lights live. Needs the firmware update below.
 - **Look** · Six themes, including blue-black, black and white, and light. Adjust the hue, color, darkness, contrast and glow, then put the same look on your keys.
-- **Backup** · Save your setup to a file and load it again later.
+- **Backup** · Keep several named setups, or save one to a file and load it again later.
 
 ### Start
 
@@ -127,3 +127,7 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 - **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
 
 </details>
+
+## License
+
+[MIT](LICENSE) © 2026 Raahil Russell. It covers the code in this repository. It does not cover LEOBOG's firmware, which is not included. This is an unofficial project, not affiliated with or endorsed by LEOBOG.

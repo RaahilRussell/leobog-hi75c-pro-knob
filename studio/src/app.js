@@ -16,6 +16,7 @@ let paintSaved = store.get('paint', null) || Array(126).fill(null), paint = pain
 let brush = [70, 120, 255], live = false;
 let knob = { levels: [90, 60, 0, 0], master: 100, on: false, patched: false, ...store.get('knob', {}), on: false };
 let first = store.get('first', null);
+let setups = store.get('setups', []); if (!Array.isArray(setups)) setups = [];
 
 const rec = (t, i) => [...t.slice(i * 4, i * 4 + 4)];
 const keyDiff = () => LAYOUT.reduce((n, [i]) => n + [0, 1].filter(l => rec(work[l], i).join() !== rec(saved[l], i).join()).length, 0);
@@ -232,10 +233,19 @@ const PANELS = {
     const file = el('<input type="file" accept=".json" hidden aria-label="Backup file">'); file.onchange = () => file.files[0] && file.files[0].text().then(restore).catch(e => say(e.message));
     const kb = group(el('<h2>Keep a copy</h2>'), el('<p class="note">A backup holds both key layers, lighting, painted colors, knob levels and your look. Restoring one loads it here first, so you can check it before saving.</p>'), row(btn('Download backup', download), btn('Open a backup', () => file.click()), file));
     if (first) kb.append(el('<p class="note">Your keys were also copied the first time this browser connected to the keyboard.</p>'), row(btn('Go back to those keys', () => { work = first.map(bytes); go('Keys'); say('Loaded. Save to put them on the keyboard'); }, 'quiet')));
+    const name = el('<input type="text" maxlength="30" aria-label="Setup name" placeholder="Name, like Work or Gaming">'), list = el('<div class="setups"></div>');
+    const keep = () => { const n = name.value.trim(); if (!n) { name.focus(); return say('Give the setup a name first'); }
+      const at = setups.findIndex(s => s.name === n), item = { name: n, data: backupData() }; if (at < 0 && setups.length >= 12) return say('You can keep 12 setups. Delete one first');
+      if (at < 0) setups.push(item); else setups[at] = item; store.set('setups', setups); render(); say(at < 0 ? `Saved “${n}”` : `Updated “${n}”`); };
+    name.onkeydown = e => { if (e.key === 'Enter') keep(); };
+    setups.forEach(s => { const r = el(`<div class="setup"><i></i><span>${esc(s.name)}</span></div>`), use = btn('Load', () => { try { restore(JSON.stringify(s.data)); say(`Loaded “${s.name}”. Save to put it on the keyboard`); } catch (e) { say(e.message); } }), del = btn('Delete', async () => { if (!await ask(`Delete “${s.name}”?`, 'This removes it from this browser. Your keyboard doesn’t change.', 'Delete')) return; setups = setups.filter(x => x !== s); store.set('setups', setups); render(); }, 'quiet');
+      use.setAttribute('aria-label', 'Load ' + s.name); del.setAttribute('aria-label', 'Delete ' + s.name); r.firstChild.style.background = tokens(s.data.look).accent; r.append(use, del); list.append(r); });
+    const saves = group(el('<h2>Setups</h2>'), el('<p class="note">Keep a few versions of your keys, lighting and look, and switch between them. They stay in this browser.</p>'), row(name, btn('Save current setup', keep)), setups.length ? list : null);
     const st = group(el('<h2>Keyboard</h2>'), el(`<p class="note">${board ? model === MODEL ? 'Connected and confirmed as a Hi75C Pro.' : 'Connected, but it did not identify itself as a Hi75C Pro. Saving is off until you confirm the label underneath says Hi75C Pro.' : 'Not connected. Plug in the USB cable, close the LEOBOG software, then connect. It needs desktop Chrome or Edge.'}</p>`));
     if (board && !allowed) st.append(row(btn('The label says Hi75C Pro', async () => { if (await ask('Allow saving to this keyboard?', 'Only continue if the label says Hi75C Pro. Other models store their keys differently.', 'Allow saving')) { allowed = true; render(); } })));
     st.append(el('<p class="note">If the keyboard ever misbehaves, hold Fn + Esc for 3 seconds. That resets it to factory settings without this app.</p>'));
-    wrap.append(kb, st); return wrap;
+    if (board) st.append(row(btn('Copy keyboard report', report)), el('<p class="note">A report lists the model code, settings and changed keys. It only reads from the keyboard. Paste it into an issue on GitHub if something doesn’t match.</p>'));
+    wrap.append(saves, kb, st); return wrap;
   },
 };
 function fillAll(c) { for (const [i] of LAYOUT) if (i !== 84) paint[i] = c && [...c]; pushLive(); render(); }
@@ -249,7 +259,7 @@ function renderSave() {
   if (keyEls.size && view === 'Keys') for (const [i] of LAYOUT) keyEls.get(i).classList.toggle('changed', rec(work[layer], i).join() !== rec(saved[layer], i).join());
 }
 function renderConn() { $('connText').textContent = busy ? 'Working…' : board ? model === MODEL ? 'Hi75C Pro connected' : 'Unconfirmed keyboard' : 'No keyboard connected'; $('connect').textContent = board ? 'Disconnect' : 'Connect'; $('connect').className = 'btn' + (board ? ' quiet' : ' primary'); $('connect').disabled = busy; }
-$('discard').onclick = () => { work = saved.map(t => t.slice()); light = { ...lightSaved }; paint = paintSaved.slice(); if (sel !== null) chord = startChord(); render(); };
+$('discard').onclick = () => { work = saved.map(t => t.slice()); light = { ...lightSaved }; paint = paintSaved.slice(); if (sel !== null) chord = startChord(); pushLive(); render(); };
 $('commit').onclick = async () => {
   if (!board) return connect(); if (!allowed) { go('Backup'); return say('Confirm the keyboard model before saving'); }
   if (!fnOK && !same(work[1], saved[1])) return say('This keyboard has no separate Fn layer to save to');
@@ -262,6 +272,16 @@ $('commit').onclick = async () => {
   busy = false; render();
 };
 function backupData() { return { app: 'hi75c-studio', version: 1, keys: work.map(hex), light, paint, knob: { levels: knob.levels, master: knob.master }, look }; }
+async function report() {
+  if (!board || busy) return; busy = true; renderConn(); renderSave(); let text = '';
+  try {
+    const s = await board.load(), changed = LAYOUT.flatMap(([i, , , , label]) => [0, 1].filter(l => rec(s.layers[l], i).join() !== rec(stock[l], i).join()).map(l => `${l ? 'Fn + ' : ''}${label} #${i} ${hex(rec(s.layers[l], i))}`));
+    const l = readLight(s.config);
+    text = ['Hi75C Studio report', `Model code 0x${(s.model ?? 0).toString(16)}`, `Separate Fn layer ${s.fnReadable ? 'yes' : 'no'}`, `Effect ${s.config[10]}, painted flag ${s.config[9]}, brightness ${l.bright}, speed ${l.speed}, color ${l.color}`, `Settings ${hex(s.config)}`, `Keys that differ from the app’s defaults (${changed.length})`, ...changed, `Browser ${navigator.userAgent}`].join('\n');
+    await navigator.clipboard.writeText(text); say('Report copied');
+  } catch (e) { if (text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'hi75c-report.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Report downloaded'); } else fail(e); }
+  busy = false; render();
+}
 function download() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(backupData(), null, 1)], { type: 'application/json' })); a.download = `hi75c-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function restore(text) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('That file isn’t a Hi75C Studio backup'); }

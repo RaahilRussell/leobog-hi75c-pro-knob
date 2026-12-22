@@ -48,7 +48,9 @@ jobs:
           $dir = 'dist/Maintenance'
           Copy-Item flasher/target/release/sinowisp.exe "$dir/_internal/"
           Copy-Item flasher/LICENSE "$dir/sinowisp-LICENSE.txt"
-          Copy-Item Hi75C.exe,README.md,Start.cmd,Check-Compatibility.cmd,CHECK-FIRST.txt $dir
+          python collect_licenses.py "$dir/licenses" flasher
+          if ($LASTEXITCODE) { throw "License collection failed" }
+          Copy-Item Hi75C.exe,README.md,LICENSE,Start.cmd,Check-Compatibility.cmd,CHECK-FIRST.txt $dir
           Set-Content "$dir/Setup.cmd" '@echo off','cd /d "%~dp0"','echo Run Check-Compatibility.cmd first. Type READ for two restarts.','echo Only install after Compatible for installation.','Maintenance.exe','pause' -Encoding ascii
           Push-Location $dir
           $result = 'cancel' | .\Maintenance.exe
