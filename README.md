@@ -80,6 +80,15 @@ Keep the PC awake and the keyboard plugged in throughout the update.
 
 **Keep your original backup.** Open **Start.cmd** and press **3** to find it. Save the entire folder from your first install, including `before.bin`.
 
+### Updating from the first version
+
+The first version of the patch let the knob flash its factory effect for a moment whenever the key colors changed. The new one keeps your knob levels until you click **Factory effects** or unplug the keyboard. Studio and the knob app work with both.
+
+The update is optional and carries the same risk as the first install. Run **Check-Compatibility.cmd**. If it says **Compatible for update**, open **Setup.cmd** and type `install`. Setup recognizes the first version and keeps your settings. You don't need your old backup file, but keep it anyway.
+
+> [!WARNING]
+> The new version has been checked in an 8051 emulator, not yet on a physical keyboard.
+
 If setup says **Already running this patch**, skip straight to the app. If it reports an error or the keyboard keeps restarting after setup closes, stop and keep your backups. Don’t repeat the update.
 
 ## Knob app: daily use
@@ -115,7 +124,7 @@ The knob started as a black box. USB commands changed the keys, but even a full 
 
 Tracing the button in the 8051 firmware led to a separate lighting routine at `0x4402`. The normal renderer skips two matrix positions, 41 and 47. The knob routine writes three brightness values at the first position and one at the second. Activating each output alone revealed **blue upper left, purple upper right, green lower left and red lower right**.
 
-The patch recognizes a tagged USB lighting report and routes four levels to those outputs. It changes 140 bytes locally. No factory firmware is distributed.
+The patch recognizes a tagged USB lighting report and routes four levels to those outputs. The levels are kept in spare memory, because the next key colors overwrite the report they came in. It changes 173 bytes locally. No factory firmware is distributed.
 
 </details>
 
@@ -128,8 +137,8 @@ The patch recognizes a tagged USB lighting report and routes four levels to thos
 - **Windows app** · Unsigned, built from [Knob.cs](Knob.cs). To build in PowerShell on 64-bit Windows, run `& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:winexe /optimize+ /out:Hi75C.exe Knob.cs`.
 - **Alternatives** · Open [Knob.html](Knob.html) locally in Chrome or Edge, or run `python knob.py 64 64 64 64` with hidapi. Channel order is blue, purple, green, red.
 - **Hi75C Studio** · Source is in [studio](studio). It has no dependencies. Run `node build.mjs` there to rebuild the page and ZIP, `npm test` for protocol and contrast tests, or `python test/ui.py` for browser tests with Playwright. On Windows, `studio/windows/build.ps1` builds and self-tests the app.
-- **Studio and the knob patch** · The patch reads its levels from the last USB report, using LED slots 29, 41 and 47, which have no key above them. Any other report overwrites them, so Studio resends the levels after every read, save or live color update.
-- **Testing** · Stock restore and reinstall passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
+- **Studio and the knob patch** · A report tagged `KNB` carries the levels in LED slots 29, 41 and 47, which have no key above them. It leaves the keys alone. The patch keeps the levels until a `KNR` report or a power cycle. The first version of the patch read them from the last USB report instead, so any later report took the knob back. Studio still resends the levels after every read, save or live color update, which keeps it working with both.
+- **Testing** · [test_hooks.py](test_hooks.py) runs the patch's code in a small emulator. Stock restore and reinstall of the first version passed byte-for-byte checks on one board. The updated checks also recognized the installed patch and skipped rewriting it. Run `python -m unittest discover -v` with Python 3.11+ and `node test_web.js` with Node 18+ for offline tests. [GitHub Actions](../../actions/workflows/windows.yml) also compiles and tests Windows report generation and checks that the packaged checker rejects a missing keyboard. Tests use synthetic firmware and simulated devices. They do not exercise physical flashing or the full GUI.
 
 </details>
 

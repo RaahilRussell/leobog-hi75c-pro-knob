@@ -40,13 +40,13 @@ class Safety(unittest.TestCase):
                     if case=='mismatch' and len(calls)==2:
                         data=b'bad'
                     if len(calls)==4 and case!='bad_readback':
-                        data=bytes([1])*140+data[140:]
+                        data=bytes([1])*m.CHANGES['new']+data[m.CHANGES['new']:]
                     path.write_bytes(data)
                 def identify(data):
                     return m.PATCHED if case=='already' or data[0] else m.STOCK
                 def candidate(data):
-                    return b'' if case=='wrong_size' else bytes([1])*140+data[140:]
-                with patch.multiple(m, ROOT=Path(tmp),EXE=Path(__file__),isp=fake,identify=identify,
+                    return b'' if case=='wrong_size' else bytes([1])*m.CHANGES['new']+data[m.CHANGES['new']:]
+                with patch.multiple(m,stock_from=lambda data:data, ROOT=Path(tmp),EXE=Path(__file__),isp=fake,identify=identify,
                                     connected=lambda:'same',candidate=candidate), patch.object(m.sys,'platform','win32'), patch.object(
                         m.subprocess,'check_output',return_value='leobog-hi75c-pro'), patch('sys.stdout',io.StringIO()), patch(
                         'builtins.input',side_effect=['install','cancel' if case=='cancel' else 'FLASH']):
