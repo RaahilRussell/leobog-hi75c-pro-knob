@@ -1,6 +1,8 @@
 """Runs the patch's own code in a tiny 8051 emulator. No firmware image or keyboard needed."""
+from hashlib import sha256
 import unittest
 import patch as p
+import setup_knob as setup
 
 BUFFER, OUTPUTS = 0x14a, ((0x694, 195), (0x696, 196), (0x698, 197), (0x6b8, 195))
 
@@ -34,7 +36,7 @@ class Cpu:
             elif o == 0xe5 and n == 0xf0: a, size = b, 2
             elif o == 0x22: return None
             elif o == 2:
-                pc = n << 8 | m
+                pc, self.d = n << 8 | m, d
                 continue
             else: raise AssertionError(hex(o))
             pc += size
@@ -64,8 +66,11 @@ class Hooks(unittest.TestCase):
 
     def knob(self):
         """The four outputs in Blue Purple Green Red order, or None for the stock effect."""
-        if self.cpu.run(p.HOOK2) == 0x440b:
+        end = self.cpu.run(p.HOOK2)
+        if end == 0x440b:
+            self.assertEqual(self.cpu.d, 0x0329)  # The instruction the jump replaced
             return None
+        self.assertEqual(end, 0x44f7)
         blue, green, red, purple = [((self.cpu.x[at] << 8 | self.cpu.x[at + 1]) - offset) / 4 for at, offset in OUTPUTS]
         return blue, purple, green, red
 
@@ -84,7 +89,7 @@ class Hooks(unittest.TestCase):
         self.send(report((90, 60, 5, 7), b'KNB'))
         for color in range(0, 256, 15):
             data = report(color=color)
-            for count in range(16, 387, 8):  # A report arrives eight bytes at a time
+            for count in range(16, 387, 8):  # Holds even with a half-written report
                 self.fill(data, min(count, 386))
                 self.assertEqual(self.knob(), (90, 60, 5, 7))
             self.assertEqual(self.send(data), 0x056e)  # Keys still refresh
@@ -101,6 +106,18 @@ class Hooks(unittest.TestCase):
         for tag in (b'KNX', b'KAB', b'XNB', b'KN'):
             self.assertEqual(self.send(report((1, 2, 3, 4), tag)), 0x056e)
             self.assertIsNone(self.knob())
+
+    def test_half_a_tag_is_not_a_release(self):
+        self.send(report((1, 2, 3, 4), b'KNB'))
+        for tag in (b'KRR', b'XNR', b'KNX', b'RRR'):
+            self.assertEqual(self.send(report(tag=tag)), 0x056e)
+            self.assertEqual(self.knob(), (1, 2, 3, 4))
+
+    def test_fingerprints(self):
+        """Changing either hook or a known image needs a fresh hardware test."""
+        self.assertEqual(sha256(p.received() + p.indicator()).hexdigest(), '490f281a49ae91e922fc011f3ee26c69ff9aec67a5d1a1d464d0921f450a38ea')
+        self.assertEqual([h[:8] for h in (p.STOCK, p.FIRST, p.PATCHED, setup.BOOT, setup.DATA)],
+                         ['8736b796', '69251616', 'ed1addb5', '0f8dc851', '341fee0d'])
 
     def test_only_expected_memory(self):
         before = bytes(self.cpu.x)

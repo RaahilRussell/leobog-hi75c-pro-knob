@@ -162,7 +162,8 @@ def main():
         if not selected:
             return
         source=Path(selected).read_bytes()
-        check(identify(source)==STOCK and source[61440:]==before[61440:],'Original backup mismatch')
+        check(identify(source)==STOCK,'That backup already has the patch. Use before.bin from your first install')
+        check(source[61440:]==before[61440:],'Original backup mismatch')
         # Revert code only. Preserve current settings and device-specific data.
         image=source[:0xb000]+before[0xb000:61440]
         changes=CHANGES['undo first' if mode==FIRST else 'new']
@@ -170,6 +171,7 @@ def main():
     check(sum(a!=b for a,b in zip(image,before))==changes,'Unexpected patch size')
     print('Power loss or incompatible hardware can permanently disable USB recovery.')
     print('Do not unplug, change devices or sleep until verification finishes.')
+    print('Do not change keyboard lighting, press Ctrl+C or close this window either.')
     print('2 restarts complete. Confirming will cause 2 more. Wait for Verified before unplugging.')
     if input('Type FLASH to '+choice+' or Enter to cancel: ')!='FLASH':
         return

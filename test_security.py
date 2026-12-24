@@ -101,10 +101,10 @@ class Firmware(unittest.TestCase):
         with self.assertRaises(ValueError):
             firmware.stock_from(self.first)
 
-    def flow(self, choice, confirm='FLASH', tamper=False, start=None):
+    def flow(self, choice, confirm='FLASH', tamper=False, start=None, backup=None, tampered='before.bin'):
         root = Path(self.enterContext(TemporaryDirectory()))
         source = root/'original.bin'
-        source.write_bytes(self.original)
+        source.write_bytes(self.original if backup is None else backup)
         current = bytearray(self.image + bytes(4096) if choice=='revert' else self.original)
         if start:
             current[:61440] = start[:61440]
@@ -121,7 +121,7 @@ class Firmware(unittest.TestCase):
                 return str(source)
             if prompt.startswith('Type'):
                 if tamper:
-                    next(root.glob('*/before.bin')).write_bytes(b'changed')
+                    next(root.glob('*/'+tampered)).write_bytes(b'changed')
                 return confirm
             return choice
         with patch.multiple(app, ROOT=root, tools_ready=Mock(), connected=Mock(), isp=fake),              patch('builtins.input', answer), patch('sys.stdout', io.StringIO()):
@@ -153,7 +153,17 @@ class Firmware(unittest.TestCase):
         self.assertEqual(self.flow('backup'), (['read','read'], app.STOCK))
 
     def test_changed_backup(self):
-        self.assertEqual(self.flow('install',tamper=True)[0], ['read','read'])
+        for name in ('before.bin', 'verified.bin'):
+            self.assertEqual(self.flow('install',tamper=True,tampered=name)[0], ['read','read'])
+
+    def test_restore_needs_the_original_backup(self):
+        other_boot = self.original[:-1] + b'x'
+        for backup in (self.first, self.image + bytes(4096), other_boot, self.original[:61440], b''):
+            for start in (self.first, self.image):
+                with self.assertRaises(RuntimeError):
+                    self.flow('revert', start=start, backup=backup)
+        with self.assertRaises(RuntimeError):
+            self.flow('revert', start=self.original)
 
     def test_confirmation_exact(self):
         for reply in ('','flash','FLASH '):

@@ -61,7 +61,7 @@ jobs:
           python collect_licenses.py "$dir/licenses" flasher
           if ($LASTEXITCODE) { throw "License collection failed" }
           Copy-Item Hi75C.exe,README.md,LICENSE,Start.cmd,Check-Compatibility.cmd,CHECK-FIRST.txt $dir
-          Set-Content "$dir/Setup.cmd" '@echo off','cd /d "%~dp0"','echo Run Check-Compatibility.cmd first. Type READ for two restarts.','echo Only install after Compatible for installation.','Maintenance.exe','pause' -Encoding ascii
+          Set-Content "$dir/Setup.cmd" '@echo off','cd /d "%~dp0"','echo Run Check-Compatibility.cmd first. Type READ for two restarts.','echo Only install after Compatible for installation or Compatible for update.','Maintenance.exe','pause' -Encoding ascii
           Push-Location $dir
           $result = 'cancel' | .\Maintenance.exe
           if ($LASTEXITCODE -ne 0 -or "$result" -notmatch 'Enter backup') { throw "Setup smoke test failed" }
@@ -108,4 +108,4 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ]; then tag=windows-preflight-3; fi
           gh release create "$tag" Hi75C-Studio.exe Hi75C-Windows.zip SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --title "Hi75C Studio and knob setup · Preview ${GITHUB_RUN_NUMBER}" \
-            --notes "FULL KEYBOARD APP: download Hi75C-Studio.exe and open it. Keys and lighting need no firmware update. It is unsigned, so Windows may show a warning. KNOB FIRMWARE: download Hi75C-Windows.zip below. Extract All and run Check-Compatibility.cmd FIRST. Confirm the Hi75C Pro label and type READ for two firmware reads and two restarts. Only install after Compatible for installation. Already patched? Skip installation. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."
+            --notes "FULL KEYBOARD APP: download Hi75C-Studio.exe and open it. Keys and lighting need no firmware update. It is unsigned, so Windows may show a warning. KNOB FIRMWARE: download Hi75C-Windows.zip below. Extract All and run Check-Compatibility.cmd FIRST. Confirm the Hi75C Pro label and type READ for two firmware reads and two restarts. Only install after Compatible for installation or Compatible for update. Already running this patch? Skip installation. No Python or Rust installation required. Experimental, unsigned, no hardware test of this package. Only for one wired LEOBOG Hi75C Pro. Read the repository instructions first. A failed firmware update can permanently disable the keyboard."

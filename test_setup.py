@@ -26,6 +26,17 @@ class Safety(unittest.TestCase):
             self.assertIn('--retry',call.call_args.args[0])
             self.assertNotIn('--force',call.call_args.args[0])
 
+    def test_exact_flasher_commands(self):
+        common = [str(m.EXE), None, '--retry', '1', '-d', 'leobog-hi75c-pro', '--format', 'bin']
+        for op, extra in (('read', ['-s', 'full']), ('write', [])):  # A write never asks for the whole chip
+            with patch.object(m,'connected',return_value='same'), patch.object(m.time,'sleep'), patch.object(m.subprocess,'run') as call:
+                m.isp(op,Path('image'),'same')
+                expected = common[:1] + [op] + common[2:] + extra + ['image']
+                call.assert_called_once_with(expected,check=True)
+        with patch.object(m,'connected',side_effect=['same','other']), patch.object(m.time,'sleep'), patch.object(m.subprocess,'run'):
+            with self.assertRaises(RuntimeError):
+                m.isp('read',Path('image'),'same')
+
     def test_flow(self):
         for case in ('mismatch','cancel','already','wrong_size','failed_write','bad_readback','install'):
             with self.subTest(case=case), TemporaryDirectory() as tmp:

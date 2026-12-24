@@ -6,8 +6,8 @@ FIRST='692516166b00f3d95faaa61562150a1022fb4c9f8a38b856951ee5f420968326'
 PATCHED='ed1addb5f0228a231332073622b8e48e3fa9395e8385d644946c73501e699869'
 
 # Where a received live report lands. Slots 29, 41 and 47 hold the levels and tag.
-# The stock key renderer skips all three. The next report overwrites this memory a
-# few bytes at a time, so reading levels straight from it made the knob flash.
+# The stock key renderer skips all three. The next report overwrites this memory,
+# so reading the levels straight from it made the knob flash.
 BLUE,GREEN,RED,PURPLE,TAG=0x1cd,0x1ce,0x1cf,0x1a9,0x1df
 # Startup clears all 4 KB. The stock code uses nothing above 0xf69.
 KEEP=0xff0
