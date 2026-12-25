@@ -54,7 +54,7 @@ Each slider controls one corner, and you can see the brightness change as you dr
 Your keyboard needs a **one-time firmware update** before the sliders can control the knob. Connect your Hi75C Pro to your Windows PC using a USB cable. Everything you need is in the Windows ZIP. No Python, Rust or build tools to install.
 
 > [!WARNING]
-> **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental. Its first version has been tested on one keyboard. The new launcher still needs Windows hardware testing.
+> **Before you start, confirm the label says Hi75C Pro.** A failed update can permanently disable the keyboard, even with a backup. The patch is experimental. It has been tested on one keyboard. The new launcher still needs Windows hardware testing.
 
 ### 1. Check your PC and keyboard
 
@@ -87,7 +87,7 @@ The first version of the patch let the knob flash its factory effect for a momen
 The update is optional and carries the same risk as the first install. Run **Check-Compatibility.cmd**. If it says **Compatible for update**, open **Setup.cmd** and type `install`. Setup recognizes the first version and keeps your settings. You don't need your old backup file, but keep it anyway.
 
 > [!WARNING]
-> The new version has been checked in an 8051 emulator, not yet on a physical keyboard. It is only in the source for now. The Windows downloads above still contain the first version.
+> The update has been installed and verified on one keyboard. If the downloads above say **Already running this patch** while the knob still flashes, they contain the first version.
 >
 > Once you have the new version, don't use an older ZIP to check or revert it. The older setup doesn't recognize it.
 
