@@ -8,7 +8,7 @@ import tempfile
 import time
 import sys
 from knob import target
-from patch import STOCK, PATCHED, candidate
+from patch import STOCK, FIRST, PATCHED, candidate, stock_from
 
 EXE = Path(__file__).resolve().with_name('sinowisp.exe')
 if not getattr(sys, 'frozen', False) and not EXE.is_file() and shutil.which('sinowisp.exe'):
@@ -16,6 +16,8 @@ if not getattr(sys, 'frozen', False) and not EXE.is_file() and shutil.which('sin
 BOOT = '0f8dc851d7a6eaedfba8aae7bda1ae2739f6d55fbe85f78f4c2261875f2edc6f'
 DATA = '341fee0d03cd4aab31394d3f112887ebd84f3c350713f1a0302f4238b6815405'
 ROOT = Path.home() / 'Hi75C-backups'
+# Bytes that change for each allowed step. Anything else is refused before writing.
+CHANGES = {'new': 173, 'update': 162, 'undo first': 140}
 
 def check(ok, reason):
     if not ok:
@@ -28,7 +30,7 @@ def identify(full):
     check(sha256(full[0xb000:0xc600]+full[0xca00:0xf000]).hexdigest()==DATA,
           'Unrecognized data region. Stop here.')
     digest=sha256(full[:0xb000]).hexdigest()
-    check(digest in (STOCK,PATCHED), 'Unsupported firmware. No guessed offsets.')
+    check(digest in (STOCK,FIRST,PATCHED), 'Unsupported firmware. No guessed offsets.')
     return digest
 
 def connected():
@@ -110,6 +112,10 @@ def check_firmware():
     print('Keep the entire backup folder:', folder)
     if mode == PATCHED:
         print('Already running this patch. Open Hi75C.exe. Skip installation.')
+    elif mode == FIRST:
+        print('Running the first version of this patch, where the knob can flash.')
+        print('Compatible for update. Open Setup.cmd and choose install.')
+        print('Updating is optional. Firmware updates still carry risk.')
     elif mode == STOCK:
         print('Compatible for installation. Recognized stock firmware.')
         print('Open Setup.cmd and choose install. Firmware updates still carry risk.')
@@ -139,27 +145,33 @@ def main():
     first=folder/'before.bin'
     second=folder/'verified.bin'
     if choice=='backup':
-        print('Recognized stock firmware.' if mode == STOCK else 'Already running this patch.')
+        print({STOCK:'Recognized stock firmware.', FIRST:'Running the first version of this patch.'}.get(mode,'Already running this patch.'))
         return
     if choice=='install':
         if mode==PATCHED:
             print('Already running this patch. Open Hi75C.exe. No rewrite needed.')
             return
-        image=candidate(before[:61440])
+        if mode==FIRST:
+            print('Updating the first version of this patch. No original backup file is needed.')
+        image=candidate(stock_from(before[:61440]))
+        changes=CHANGES['update' if mode==FIRST else 'new']
         check(identify(image+before[61440:])==PATCHED,'Unexpected patch output')
     else:
-        check(mode==PATCHED,'Expected the patched firmware')
+        check(mode in (FIRST,PATCHED),'Expected the patched firmware')
         selected=input('Drag your original before.bin into this window and press Enter: ').strip().strip('"')
         if not selected:
             return
         source=Path(selected).read_bytes()
-        check(identify(source)==STOCK and source[61440:]==before[61440:],'Original backup mismatch')
+        check(identify(source)==STOCK,'That backup already has the patch. Use before.bin from your first install')
+        check(source[61440:]==before[61440:],'Original backup mismatch')
         # Revert code only. Preserve current settings and device-specific data.
         image=source[:0xb000]+before[0xb000:61440]
+        changes=CHANGES['undo first' if mode==FIRST else 'new']
     check(len(image)==61440 and image[0xb000:]==before[0xb000:61440],'Image bounds')
-    check(sum(a!=b for a,b in zip(image,before))==140,'Unexpected patch size')
+    check(sum(a!=b for a,b in zip(image,before))==changes,'Unexpected patch size')
     print('Power loss or incompatible hardware can permanently disable USB recovery.')
     print('Do not unplug, change devices or sleep until verification finishes.')
+    print('Do not change keyboard lighting, press Ctrl+C or close this window either.')
     print('2 restarts complete. Confirming will cause 2 more. Wait for Verified before unplugging.')
     if input('Type FLASH to '+choice+' or Enter to cancel: ')!='FLASH':
         return

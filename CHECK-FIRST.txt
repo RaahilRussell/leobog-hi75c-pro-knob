@@ -8,8 +8,10 @@ Stop if unsure. A similar model can have the same USB identifiers.
    through two keyboard restarts. The checker saves and compares two full
    firmware backups without writing firmware. Keep the whole backup folder.
 3. Already running this patch? Open Hi75C.exe and skip installation.
+   "Compatible for update" means the first version is installed. Updating
+   is optional and uses the same install step below.
    Stop on any error or missing result. Never rely on USB detection alone.
-4. Only after "Compatible for installation", open Setup.cmd and type
+4. Only after "Compatible for installation" or "Compatible for update", open Setup.cmd and type
    install. Two more backup restarts occur.
    Enter cancels at the FLASH prompt. Typing FLASH writes firmware and
    causes two more restarts including verification. Wait for Verified.
